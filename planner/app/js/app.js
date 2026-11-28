@@ -23,6 +23,7 @@ await (async () => {
     const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     const all = JSON.parse(txt);
     // this device already has Classora data: keep it, and put the old address's copy aside so lost grades can come back from it
+    localStorage.setItem('hk-mig-new', '1');
     if (localStorage.getItem(KEY)) { if (all[KEY]) localStorage.setItem('hk-mig-old', all[KEY]); if (all['hk-lock']) localStorage.setItem('hk-mig-lock', all['hk-lock']); if (all['hk-mig-grades']) localStorage.setItem('hk-mig-grades', all['hk-mig-grades']); return; }
     for (const [k, v] of Object.entries(all)) if (typeof v === 'string') localStorage.setItem(k, v);
   } catch { /* nothing moved: signing in to the account brings the data back */ }
@@ -47,7 +48,7 @@ const WS_KINDS = [['open', 'שאלה פתוחה', 'pencil'], ['fill', 'השלמ�
 const wsCur = () => (state.sheets = state.sheets || []).find(x => x.id === state._wsId);
 const wsOut = sh => ({ kind: 'sheet', title: sh.title || 'דף עבודה', goal: sh.goal || '', story: sh.story, teacherNote: sh.teacherNote, selfCheck: sh.selfCheck, levels: sh.levels.map(l => ({ name: sh.levels.length > 1 ? l.name : '', instructions: l.instructions, example: l.example || '', items: l.items.map(x => ({ kind: x.kind, prompt: x.prompt || '', options: x.options || [], hint: x.hint || '', answer: x.answer || '' })) })) });
 const MINUS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const APP_V = 119; // keep in step with CACHE in sw.js
+const APP_V = 120; // keep in step with CACHE in sw.js
 const SAVED = ['weeks', 'activeId', 'checks', 'pins', 'name', 'logs', 'kids', 'todos', 'prefs', 'picked', 'groups', 'files', 'absent', 'cnotes', 'lists', 'autos', 'notifQueue', 'ready', 'onboarded', 'tsaved', 'dict', 'pmlog', 'forms', 'pmtpl', 'changes', 'grades', 'bank', 'events', 'points', 'kings', 'guided', 'classes', 'curClass', 'att', 'canva', 'seats', 'evals', 'crules', 'sheets', 'dictLog'];
 let ENC = null, cryptoKey = null, appLocked = false;
 const LOCKMETA = () => { try { return JSON.parse(localStorage.getItem('hk-lock') || 'null'); } catch { return null; } };
@@ -2351,7 +2352,7 @@ async function unlockWith(pin) {
   appLocked = false;
   if (!meta) await setupEncryption(pin); // older lock (code only) → start encrypting now
   ensureClasses(); applyPrefs(); render(true);
-  if (localStorage.getItem('hk-mig-old')) recoverGrades(false, pin);
+  if (localStorage.getItem('hk-mig-new')) { localStorage.removeItem('hk-mig-new'); recoverGrades(true, pin); } else if (localStorage.getItem('hk-mig-old')) recoverGrades(false, pin);
   if (!sync.ready) initAuth();
   return true;
 }
@@ -3399,6 +3400,7 @@ async function initAuth() {
   repMe();
   sync.ready = true;
   pushState().then(() => { if (state.tab === 'autos' || (state.tab === 'now' && !wpush.sub)) rerender(); });
+  if (!appLocked && localStorage.getItem('hk-mig-new')) { localStorage.removeItem('hk-mig-new'); await recoverGrades(true); }
   if (!appLocked && (!localStorage.getItem('hk-grec1') || (localStorage.getItem('hk-mig-old') && !localStorage.getItem('hk-mig-done')))) { try { localStorage.setItem('hk-grec1', '1'); localStorage.setItem('hk-mig-done', '1'); } catch { /* */ } await recoverGrades(false); }
   if (sync.user) { await pull(true); rerender(); } else if (state.tab === 'settings') rerender();
 }

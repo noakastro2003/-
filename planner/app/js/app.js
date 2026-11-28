@@ -19,10 +19,11 @@ await (async () => {
   const m = location.hash.match(/^#mig=([\w-]+)$/); if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
   try {
-    if (localStorage.getItem(KEY)) return; // this device already has Classora data: keep it
     const bin = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     const all = JSON.parse(txt);
+    // this device already has Classora data: keep it, and put the old address's copy aside so lost grades can come back from it
+    if (localStorage.getItem(KEY)) { if (all[KEY]) localStorage.setItem('hk-mig-old', all[KEY]); if (all['hk-lock']) localStorage.setItem('hk-mig-lock', all['hk-lock']); if (all['hk-mig-grades']) localStorage.setItem('hk-mig-grades', all['hk-mig-grades']); return; }
     for (const [k, v] of Object.entries(all)) if (typeof v === 'string') localStorage.setItem(k, v);
   } catch { /* nothing moved: signing in to the account brings the data back */ }
 })();
@@ -46,7 +47,7 @@ const WS_KINDS = [['open', 'שאלה פתוחה', 'pencil'], ['fill', 'השלמ�
 const wsCur = () => (state.sheets = state.sheets || []).find(x => x.id === state._wsId);
 const wsOut = sh => ({ kind: 'sheet', title: sh.title || 'דף עבודה', goal: sh.goal || '', story: sh.story, teacherNote: sh.teacherNote, selfCheck: sh.selfCheck, levels: sh.levels.map(l => ({ name: sh.levels.length > 1 ? l.name : '', instructions: l.instructions, example: l.example || '', items: l.items.map(x => ({ kind: x.kind, prompt: x.prompt || '', options: x.options || [], hint: x.hint || '', answer: x.answer || '' })) })) });
 const MINUS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const APP_V = 118; // keep in step with CACHE in sw.js
+const APP_V = 119; // keep in step with CACHE in sw.js
 const SAVED = ['weeks', 'activeId', 'checks', 'pins', 'name', 'logs', 'kids', 'todos', 'prefs', 'picked', 'groups', 'files', 'absent', 'cnotes', 'lists', 'autos', 'notifQueue', 'ready', 'onboarded', 'tsaved', 'dict', 'pmlog', 'forms', 'pmtpl', 'changes', 'grades', 'bank', 'events', 'points', 'kings', 'guided', 'classes', 'curClass', 'att', 'canva', 'seats', 'evals', 'crules', 'sheets', 'dictLog'];
 let ENC = null, cryptoKey = null, appLocked = false;
 const LOCKMETA = () => { try { return JSON.parse(localStorage.getItem('hk-lock') || 'null'); } catch { return null; } };
@@ -1719,6 +1720,7 @@ function viewGrades() {
       <div class="gn-row"><label class="field">שם<input name="title" placeholder="למשל: הכתבה ח.ב.ר" required autocomplete="off"></label><label class="field gn-max">מתוך<input name="max" type="number" inputmode="numeric" value="100"></label></div>
       <button class="cta">${ic('plus')} יצירה והזנת ציונים</button></form></div>`;
   if (!state.grades.length) h += `<div class="card">${estate('e-grades', 'עוד אין ציונים', 'יוצרים למעלה מבחן או הכתבה, מזינים ציון לכל ילד – ורואים ממוצע ומי צריך חיזוק.')}</div>`;
+  h += `<p class="hint" style="text-align:center"><button class="linkbtn" data-act="grecover">ציונים נעלמו? שחזור מהעותקים שבמכשיר</button></p>`;
   if (state.grades.length) h += `<div class="card">${cardHead('chart', 'כל הציונים', `<span class="cnt">${state.grades.length}</span>`)}${state.grades.slice().reverse().map(g => { const v = Object.values(g.scores).filter(x => x !== '' && x != null).map(Number); return `<button class="pmhist" data-gopen="${g.id}"><span class="tpill">${esc(g.kind)}</span><span class="grow"><b>${esc(g.title)}</b><small>${v.length ? `ממוצע ${Math.round(v.reduce((a, b) => a + b, 0) / v.length)} · ${v.length} ציונים` : 'עוד לא הוזנו ציונים'}</small></span>${ic('chevL', 'chev')}</button>`; }).join('')}</div>`;
   const strug = state.kids.map(k => ({ k, gs: kidGrades(k.name) })).filter(x => x.gs.length).map(x => ({ ...x, a: Math.round(x.gs.reduce((s, y) => s + pct(y.v, y.g.max), 0) / x.gs.length) })).filter(x => x.a < 70).sort((a, b) => a.a - b.a);
   if (strug.length) h += `<div class="card">${cardHead('users', 'כדאי לחזק', `<span class="cnt">${strug.length}</span>`)}<p class="dim">ממוצע מתחת ל־70% – מתאים לקבוצת פרטני</p>${strug.map(x => `<button class="pmhist" data-kid="${esc(x.k.name)}"><span class="grow"><b>${esc(x.k.name)}</b></span><b class="low">${x.a}%</b></button>`).join('')}</div>`;
@@ -1918,6 +1920,26 @@ function guideSheet(i = 0) {
     <div class="gd-dots">${GUIDE.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
     <button class="cta" data-guide="${i + 1 < GUIDE.length ? i + 1 : 'end'}">${i + 1 < GUIDE.length ? 'הבא' : 'מתחילים ✨'}</button>
   </div>`);
+}
+// Lost grades come back from every copy this device still has: the daily snapshots, and the old address's data
+async function oldCopies(pin) {
+  const out = [];
+  const take = async (raw, key) => { try { let d = JSON.parse(raw); if (d && d.enc) { if (!key) return; d = await decryptJSON(d, key); } if (d && d.grades) out.push(d.grades); } catch { /* unreadable copy */ } };
+  for (const sn of (await getBlob('snaps').catch(() => null)) || []) await take(sn.data, cryptoKey);
+  const old = localStorage.getItem('hk-mig-old');
+  if (old) { let key = cryptoKey; const lk = localStorage.getItem('hk-mig-lock'); if (JSON.parse(old).enc && lk && pin) { try { key = await deriveKey(pin, unb64(JSON.parse(lk).salt)); } catch { /* */ } } await take(old, key); }
+  try { for (const gs of JSON.parse(localStorage.getItem('hk-mig-grades') || '[]')) out.push(gs); } catch { /* */ }
+  return out;
+}
+async function recoverGrades(loud, pin) {
+  if (appLocked) return 0;
+  const before = state.grades.reduce((n, g) => n + Object.keys(g.scores || {}).length, 0), tests = state.grades.length;
+  let merged = state.grades;
+  for (const gs of await oldCopies(pin)) merged = mergeGrades(merged, gs);
+  const after = merged.reduce((n, g) => n + Object.keys(g.scores || {}).length, 0);
+  if (after > before || merged.length > tests) { state.grades = merged; save(); if (state.tab === 'grades') rerender(); toast(`חזרו ${merged.length - tests} מבדקים ו־${after - before} ציונים ✓`, 4000); return after - before; }
+  if (loud) toast('לא מצאתי במכשיר הזה ציונים שנמחקו. כדאי לנסות גם במכשיר השני שבו הזנת אותם 💜', 5000);
+  return 0;
 }
 // a daily snapshot kept on the phone (last 10), in addition to the account sync
 async function dailySnap() {
@@ -2329,6 +2351,7 @@ async function unlockWith(pin) {
   appLocked = false;
   if (!meta) await setupEncryption(pin); // older lock (code only) → start encrypting now
   ensureClasses(); applyPrefs(); render(true);
+  if (localStorage.getItem('hk-mig-old')) recoverGrades(false, pin);
   if (!sync.ready) initAuth();
   return true;
 }
@@ -3285,32 +3308,61 @@ function schedulePush() {
   sync.pending = true; clearTimeout(sync.t);
   if (sync.pulled) sync.t = setTimeout(push, 1500);
 }
+// Each part of the data (grades, kids, weeks…) syncs on its own: a device sends only the parts it changed,
+// so a phone with an old copy can never wipe what was typed on the computer.
+const hashS = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + str.length; };
+const synced = (() => { try { return JSON.parse(localStorage.getItem('hk-synced') || '{}'); } catch { return {}; } })();
+const keyHash = (k, v = state[k]) => hashS(JSON.stringify(v ?? null));
+const saveSynced = () => { try { localStorage.setItem('hk-synced', JSON.stringify(synced)); } catch { /* full */ } };
+const dirtyKeys = () => SAVED.filter(k => synced[k] !== keyHash(k));
+const isEmptyV = v => v == null || v === '' || (Array.isArray(v) ? !v.length : typeof v === 'object' && !Object.keys(v).length);
+const hasIds = a => Array.isArray(a) && a.length && a.every(x => x && typeof x === 'object' && x.id != null);
+// grades from two copies: every test kept, every typed score kept (this copy wins on the same child)
+function mergeGrades(mine, other) {
+  const out = (mine || []).map(g => ({ ...g, scores: { ...(g.scores || {}) } })), by = new Map(out.map(g => [g.id, g]));
+  for (const g of other || []) { const m = by.get(g.id); if (m) { for (const [n, v] of Object.entries(g.scores || {})) if (m.scores[n] == null || m.scores[n] === '') m.scores[n] = v; } else { const c = { ...g, scores: { ...(g.scores || {}) } }; out.push(c); by.set(c.id, c); } }
+  return out;
+}
+function unionById(mine, other) { const ids = new Set(mine.map(x => x.id)); return mine.concat(other.filter(x => !ids.has(x.id))); }
 async function push() {
   if (!sync.user || sync.busy) return;
+  const keys = dirtyKeys();
+  if (!keys.length) { sync.pending = false; syncBadge(); return; }
   sync.busy = true; sync.pending = false;
-  try { const r = await api('PUT', { patch: snapshot() }); state.syncV = r.v; saveLocal(); sync.last = new Date(); sync.err = ''; }
+  const patch = {}, hs = {}; for (const k of keys) { patch[k] = state[k]; hs[k] = keyHash(k); }
+  try { const r = await api('PUT', { patch }); state.syncV = r.v; Object.assign(synced, hs); saveSynced(); saveLocal(); sync.last = new Date(); sync.err = ''; }
   catch (e) { sync.pending = true; sync.err = e.message; }
   sync.busy = false; syncBadge();
+  if (dirtyKeys().length && !sync.err) schedulePush();
 }
 async function pull(first) {
   if (!sync.user) return;
   try {
     const rec = await api('GET');
     if (!rec.v) { sync.pulled = true; await push(); return; }
-    if (first && !state.syncV) {
-      // first login on this device: keep what's here and add what's in the cloud
-      for (const k of ['weeks', 'checks', 'logs', 'pins']) state[k] = Object.assign({}, state[k], rec.data[k] || {});
-      for (const k of ['kids', 'todos']) if (rec.data[k] && rec.data[k].length) state[k] = rec.data[k];
-      const ids = new Set(state.files.map(f => f.id)); state.files = state.files.concat((rec.data.files || []).filter(f => !ids.has(f.id)));
-      for (const k of ['name', 'prefs', 'groups', 'picked']) if (rec.data[k] != null) state[k] = rec.data[k];
-      state.syncV = rec.v; saveLocal(); sync.pulled = true; await push(); return;
+    const dirty = new Set(dirtyKeys());
+    let changed = false;
+    for (const k of SAVED) {
+      const r = rec.data[k]; if (r === undefined) continue;
+      if (!dirty.has(k)) { if (keyHash(k) !== keyHash(k, r)) { state[k] = r; changed = true; } synced[k] = keyHash(k, r); continue; }
+      const l = state[k];
+      if (k === 'grades') state[k] = mergeGrades(l, r);
+      else if (!(k in synced)) {
+        // never synced on this device (new device, new address or first time after this update): combine, don't overwrite
+        if (isEmptyV(l)) state[k] = r;
+        else if (isEmptyV(r)) { /* keep this device's */ }
+        else if (hasIds(l) && hasIds(r)) state[k] = unionById(l, r);
+        else if (l && typeof l === 'object' && !Array.isArray(l) && typeof r === 'object' && !Array.isArray(r)) state[k] = Object.assign({}, l, r);
+        else if (!['name', 'activeId', 'curClass'].includes(k)) state[k] = r;
+      }
+      // a part changed here and also elsewhere: this device's version is sent (grades are merged above)
+      if (keyHash(k) === keyHash(k, r)) synced[k] = keyHash(k, r);
+      changed = true;
     }
-    if (rec.v > (state.syncV || 0) && !sync.pending) {
-      for (const k of SAVED) if (rec.data[k] !== undefined) state[k] = rec.data[k];
-      state.syncV = rec.v; saveLocal(); applyPrefs();
-    }
+    state.syncV = rec.v; saveSynced();
+    if (changed) { if (state.prefs) applyPrefs(); saveLocal(); }
     sync.pulled = true; sync.last = new Date(); sync.err = '';
-    if (sync.pending) push();
+    if (dirtyKeys().length) await push();
     state.files.filter(f => !f.cloud).forEach(f => uploadCloud(f));
   } catch (e) { sync.err = e.message; }
   syncBadge();
@@ -3347,6 +3399,7 @@ async function initAuth() {
   repMe();
   sync.ready = true;
   pushState().then(() => { if (state.tab === 'autos' || (state.tab === 'now' && !wpush.sub)) rerender(); });
+  if (!appLocked && (!localStorage.getItem('hk-grec1') || (localStorage.getItem('hk-mig-old') && !localStorage.getItem('hk-mig-done')))) { try { localStorage.setItem('hk-grec1', '1'); localStorage.setItem('hk-mig-done', '1'); } catch { /* */ } await recoverGrades(false); }
   if (sync.user) { await pull(true); rerender(); } else if (state.tab === 'settings') rerender();
 }
 function accountCard() {
@@ -4328,6 +4381,7 @@ document.addEventListener('click', async e => {
     case 'attsave': { const k = attKey(); state.att = state.att || {}; state.att[k] = state.att[k] || {}; save(); closeOverlay(); rerender(); toast('הנוכחות נשמרה ✓', 1500); break; }
     case 'diagreport': { const t2 = `קובץ תכנון שלא נקרא · גרסה ${APP_V}\n${diagText(state._review && state._review.diag)}\n${navigator.userAgent}`; if (navigator.share) navigator.share({ text: t2 }).catch(() => {}); else navigator.clipboard.writeText(t2).then(() => toast('הפרטים הועתקו 📋')); break; }
     case 'snaps': snapsSheet(); break;
+    case 'grecover': recoverGrades(true); break;
     case 'pmreset': state.pm.text = null; rerender(); break;
     case 'pmcopy': navigator.clipboard.writeText($('#pmText').value).then(() => { toast('ההודעה הועתקה 📋'); pmLog(state.pm.type, $('#pmText').value); }).catch(() => toast('לא הצלחתי להעתיק 😕')); break;
     case 'pmshare': { const v = $('#pmText').value; const fl = state.pm.file; pmLog(state.pm.type, v); if (navigator.share) navigator.share(fl && navigator.canShare && navigator.canShare({ files: [fl] }) ? { files: [fl], text: v } : { text: v }).catch(() => {}); else navigator.clipboard.writeText(v).then(() => toast('ההודעה הועתקה 📋')); break; }

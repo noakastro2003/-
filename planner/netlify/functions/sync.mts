@@ -20,6 +20,16 @@ export default async (req: Request) => {
     try { body = await req.json() } catch { return new Response('bad json', { status: 400 }) }
     if (!body || typeof body.patch !== 'object' || Array.isArray(body.patch)) return new Response('bad body', { status: 400 })
     const rec = ((await store.get(key, { type: 'json' })) as { data: Record<string, unknown>; v: number } | null) || { data: {}, v: 0 }
+    // a safety copy before changing: the first version of every hour is kept (the last 72), so nothing typed is ever lost for good
+    if (rec.v) {
+      const hk = `hist/${user.id}/${new Date().toISOString().slice(0, 13)}`
+      if (!(await store.getMetadata(hk))) {
+        await store.setJSON(hk, rec)
+        const { blobs } = await store.list({ prefix: `hist/${user.id}/` })
+        const old = blobs.map(b => b.key).sort().slice(0, -72)
+        for (const k of old) await store.delete(k)
+      }
+    }
     Object.assign(rec.data, body.patch)
     rec.v = (rec.v || 0) + 1
     const at = new Date().toISOString()

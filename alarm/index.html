@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#233d4d">
+<title>שעון מעורר עם משימה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, firm-but-kind morning coach, short sentences, spoken to her.
+   IDEA: a bedside alarm clock at dawn; the sun rises behind the time.
+   PICTURE: a huge clock face over a rising sun; on ring, the screen turns sunrise coral.
+   COLOUR and TYPE: deep slate #233d4d, sunrise coral #f2545b, sun yellow #ffc93c; Rubik 800 + Rubik.
+   LAYOUT: one calm column, max 560px, one screen at a time (quiz, home, night, ring, done). */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#141c22);--ink:light-dark(#1d2a33,#f1ece4);--mut:light-dark(#5d6b75,#a8b3ba);--card:light-dark(#ffffff,#1d2830);--line:light-dark(#eadfd2,#2c3a44);--deep:#233d4d;--coral:#f2545b;--sun:#ffc93c;--ok:#2a9d6f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.scr{display:none}.scr.on{display:block}
+h1,h2{font-weight:800;line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(30px,8vw,44px)}h2{font-size:24px}
+p{margin:0 0 12px}.mut{color:var(--mut)}.small{font-size:14px}
+button,select,input{font:inherit;font-size:16px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--deep);color:#fff;font-weight:700;font-size:18px;cursor:pointer;padding:12px 18px;margin-top:10px}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.sun{background:var(--sun);color:#1d2a33}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,.opt:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* quiz */
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 22px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.opt{display:block;width:100%;text-align:start;min-height:54px;padding:12px 16px;margin-top:10px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:17px}
+.opt:hover{border-color:var(--coral)}
+.lvl{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--coral);color:#fff;font-weight:700;font-size:14px}
+.meter{display:flex;gap:6px;margin:14px 0}.meter i{flex:1;height:12px;border-radius:6px;background:var(--line)}.meter i.f{background:var(--coral)}
+ul.rules{padding-inline-start:20px;margin:8px 0 0}ul.rules li{margin-bottom:4px}
+/* home clock */
+.dial{position:relative;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#233d4d 0%,#3d5a6c 55%,#f2a65a 100%);color:#fff;padding:34px 20px 26px;text-align:center;min-height:250px}
+.dial svg{position:absolute;inset:auto 0 0 0;width:100%;height:60%}
+.dial .t{position:relative;font-weight:800;font-size:clamp(64px,22vw,104px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;direction:ltr}
+.dial .s{position:relative;margin-top:8px;font-size:17px;opacity:.95}
+.dial input[type=time]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{flex:1 0 40px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.tog{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;padding:4px 0}
+.tog input{width:22px;height:22px;accent-color:var(--coral);flex:none}
+.tog b{display:block;font-weight:500}.tog small{display:block;color:var(--mut);font-size:14px}
+select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px}
+.hist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px;text-align:center;font-size:13px}
+.hist div{border-radius:10px;padding:6px 2px;background:var(--line)}.hist div.y{background:var(--ok);color:#fff}
+/* night */
+#night{position:fixed;inset:0;background:#0b1014;color:#c9d3d9;z-index:5;text-align:center;padding:12vh 20px 20px}
+#night .t{font-size:clamp(72px,26vw,140px);font-weight:800;color:#5d7380;font-variant-numeric:tabular-nums;direction:ltr;line-height:1}
+#night .btn{max-width:320px;margin:30px auto 0;background:#1d2830}
+/* ring */
+#ring,#check{position:fixed;inset:0;z-index:9;background:var(--coral);color:#fff;overflow:auto}
+#ring main,#check main{padding-top:24px}
+#ring .t{font-size:clamp(56px,18vw,88px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;text-align:center}
+.steps{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}.steps i{width:34px;height:8px;border-radius:4px;background:rgba(255,255,255,.35)}.steps i.f{background:#fff}
+.task{background:#fff;color:#1d2a33;border-radius:22px;padding:18px;margin-top:14px}
+.task h2{font-size:22px}
+.task .btn{background:var(--deep)}
+.task input{width:100%;min-height:54px;border-radius:14px;border:2px solid #e2d8cc;padding:8px 14px;font-size:22px;text-align:center}
+.modeh{font-size:22px;line-height:1.7;font-weight:500;background:#fff6e2;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.msg{min-height:24px;font-weight:700;color:var(--coral);margin-top:8px}.msg.ok{color:var(--ok)}
+.prob{font-size:44px;font-weight:800;text-align:center;direction:ltr;margin:6px 0 10px}
+.puz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:330px;margin:8px auto 0;aspect-ratio:1;direction:ltr}
+.puz button{border:0;border-radius:10px;font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.35);cursor:pointer;background-image:radial-gradient(circle at 50% 62%,#fff3b0 0 9%,#ffc93c 10% 20%,transparent 21%),linear-gradient(180deg,#233d4d,#3d5a6c 45%,#f2545b 75%,#ffc93c);background-size:300% 300%}
+.puz button.e{visibility:hidden}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:320px;margin:10px auto 0}
+.pads button{aspect-ratio:1;border:0;border-radius:20px;opacity:.55;cursor:pointer;transition:opacity .12s,transform .12s}
+.pads button.lit{opacity:1;transform:scale(1.04)}
+.snz{background:transparent;border:2px solid rgba(255,255,255,.7);color:#fff}
+.done{text-align:center;padding-top:30px}
+.big{font-size:clamp(48px,14vw,72px);font-weight:800;line-height:1}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px}
+.ov.on{display:flex}.ov .card{max-width:420px;width:100%;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pulse{50%{filter:brightness(1.12)}}#ring{animation:pulse 1.2s infinite}
+</style>
+</head>
+<body>
+
+<!-- ===== Questionnaire ===== -->
+<section id="quiz" class="scr"><main>
+  <div id="qIntro">
+    <h1>לפני שמתחילות: איך את ישנה?</h1>
+    <p>שמונה שאלות קצרות על דפוסי השינה שלך. לפי התשובות אדע כמה קשה לך לקום וכמה להתעקש איתך בבוקר.</p>
+    <p class="mut small">אין תשובות נכונות. עני על מה שקורה באמת, לא על מה שהיית רוצה.</p>
+    <button class="btn" id="qStart">בואי נתחיל</button>
+  </div>
+  <div id="qBody" hidden>
+    <div class="row small mut"><span id="qNum"></span><button class="btn alt" id="qBack" style="width:auto;min-height:40px;margin:0;font-size:15px">חזרה</button></div>
+    <div class="bar"><i id="qBar"></i></div>
+    <h2 id="qText"></h2>
+    <div id="qOpts"></div>
+  </div>
+  <div id="qRes" hidden>
+    <p class="mut">התוצאה שלך</p>
+    <h1 id="rTitle"></h1>
+    <div class="meter" id="rMeter"></div>
+    <p id="rDesc"></p>
+    <div class="card"><b>מה זה אומר בבוקר:</b><ul class="rules" id="rRules"></ul></div>
+    <button class="btn" id="rGo">לקביעת השעון</button>
+  </div>
+</main></section>
+
+<!-- ===== Home ===== -->
+<section id="home" class="scr"><main>
+  <div class="dial">
+    <svg viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+      <circle cx="200" cy="150" r="70" fill="#ffc93c" opacity=".95"/>
+      <circle cx="200" cy="150" r="96" fill="#ffc93c" opacity=".18"/>
+      <path d="M0 130 Q100 100 200 128 T400 120 V160 H0Z" fill="#233d4d" opacity=".55"/>
+      <path d="M0 146 Q120 126 230 146 T400 140 V160 H0Z" fill="#1a2e3a"/>
+    </svg>
+    <div class="t" id="hTime">07:00</div>
+    <div class="s" id="hNext"></div>
+    <input type="time" id="tIn" aria-label="שעת השעון המעורר">
+  </div>
+  <p class="mut small" style="text-align:center;margin-top:8px">לחצי על השעה כדי לשנות אותה</p>
+
+  <div class="card">
+    <label class="tog"><input type="checkbox" id="onIn"><span><b>השעון פעיל</b><small id="onSub"></small></span></label>
+    <div class="chips" id="days" style="margin-top:8px"></div>
+  </div>
+
+  <button class="btn sun" id="sleepBtn">הולכת לישון</button>
+  <p class="mut small" style="text-align:center">משאירה את המסך דולק ומחכה לבוקר. השאירי את הטלפון בטעינה, עם הדף הזה פתוח.</p>
+
+  <div class="card">
+    <div class="row"><b>רמת ההתעקשות</b><span class="lvl" id="hLvl"></span></div>
+    <p class="mut small" id="hLvlD" style="margin-top:8px"></p>
+    <div class="row" style="flex-wrap:nowrap">
+      <select id="lvlSel" aria-label="שינוי רמה" style="flex:1"><option value="1">עדינה</option><option value="2">עקשנית</option><option value="3">בלתי מתפשרת</option></select>
+      <button class="btn alt" id="redo" style="width:auto;margin:0;min-height:44px;font-size:15px">לשאלון שוב</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <b>המשימות שיופיעו בבוקר</b>
+    <p class="mut small" style="margin:2px 0 4px">בכל בוקר נבחרות משימות מתוך מה שסימנת.</p>
+    <div id="taskList"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><b>צליל</b>
+      <div class="row" style="flex-wrap:nowrap"><select id="sndSel" aria-label="צליל"><option value="beep">צפצוף</option><option value="bells">פעמונים</option><option value="birds">ציפורים</option></select>
+      <button class="btn alt" id="sndTry" style="width:auto;margin:0;min-height:44px;font-size:15px">השמעה</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><b>שבוע אחרון</b><span class="mut small" id="streak"></span></div>
+    <div class="hist" id="hist"></div>
+  </div>
+
+  <button class="btn alt" id="testBtn">ניסיון עכשיו</button>
+</main></section>
+
+<!-- ===== Night ===== -->
+<section id="night" class="scr">
+  <div class="t" id="nTime"></div>
+  <p id="nMsg" style="margin-top:18px;font-size:18px"></p>
+  <p id="nWarn" class="small" style="color:#f2a65a"></p>
+  <button class="btn" id="wakeEarly">ביטול מצב לילה</button>
+</section>
+
+<!-- ===== Ring ===== -->
+<section id="ring" class="scr"><main>
+  <div class="t" id="rgTime"></div>
+  <p style="text-align:center;font-size:19px;margin:6px 0 0" id="rgSub">בוקר טוב. השעון לא ייכבה עד שתסיימי.</p>
+  <div class="steps" id="rgSteps"></div>
+  <div class="task" id="task"></div>
+  <button class="btn snz" id="snzBtn"></button>
+</main></section>
+
+<!-- ===== Done ===== -->
+<section id="done" class="scr"><main class="done">
+  <div class="big">בוקר טוב!</div>
+  <p style="font-size:19px;margin-top:14px" id="dMsg"></p>
+  <div class="card" id="dCheck" hidden><b>בדיקת ערות</b><p class="mut small" id="dCheckT" style="margin:4px 0 0"></p></div>
+  <button class="btn" id="dHome">למסך הבית</button>
+</main></section>
+
+<!-- ===== Awake check ===== -->
+<section id="check" class="scr"><main class="done">
+  <div class="big">את ערה?</div>
+  <p style="font-size:19px;margin-top:12px">לחצי תוך <b id="ckSec">60</b> שניות, אחרת השעון חוזר.</p>
+  <button class="btn sun" id="ckBtn" style="min-height:80px;font-size:24px">כן, אני ערה</button>
+</main></section>
+
+<div class="ov" id="ov"><div class="card"><h2 id="ovT"></h2><p id="ovP" class="mut"></p><button class="btn" id="ovB"></button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='boker-alarm-v1';
+const QUESTIONS=[
+ ['כמה פעמים את לוחצת "נודניק" בבוקר רגיל?',['אף פעם, קמה בצלצול הראשון','פעם אחת','פעמיים-שלוש','יותר, או שאני מכבה בלי לזכור']],
+ ['כמה שעות את ישנה בלילה, בממוצע?',['8 שעות ומעלה','7 עד 8','6 עד 7','פחות מ-6']],
+ ['מתי את בדרך כלל נרדמת?',['לפני 23:00','בין 23:00 לחצות','בין חצות ל-1:00','אחרי 1:00']],
+ ['כמה זמן לוקח לך להרגיש ערה אחרי שקמת?',['כמעט מיד','בערך 10 דקות','בערך חצי שעה','שעה ויותר']],
+ ['בחודש האחרון, איחרת או פספסת משהו כי לא קמת?',['לא','פעם אחת','2-3 פעמים','יותר מזה']],
+ ['כשהשעון מצלצל, מה בדרך כלל קורה?',['קמה מהמיטה','נשארת במיטה עם הטלפון','מכבה וחוזרת לישון','לפעמים לא שומעת בכלל']],
+ ['את ישנה באותן שעות כל יום, גם בסוף השבוע?',['כן, בערך אותן שעות','כמעט','בסוף השבוע הרבה יותר מאוחר','אין לי שעות קבועות']],
+ ['את יותר אדם של בוקר או של לילה?',['של בוקר','יותר בוקר','יותר לילה','ממש של לילה']]];
+const LEVELS={
+ 1:{name:'עדינה',tasks:1,snooze:2,snoozeMin:9,snoozeTask:false,shuffle:22,math:3,mem:4,sim:.6,ramp:60,quiet:.18,idle:45,check:false,
+    desc:'את קמה די בקלות. השעון יבקש ממך משימה אחת קטנה, ויאפשר נודניק.'},
+ 2:{name:'עקשנית',tasks:2,snooze:1,snoozeMin:5,snoozeTask:true,shuffle:45,math:4,mem:5,sim:.75,ramp:30,quiet:.35,idle:30,check:false,
+    desc:'הבוקר קצת קשה לך. שתי משימות, ונודניק אחד בלבד, וגם אותו צריך להרוויח בתרגיל.'},
+ 3:{name:'בלתי מתפשרת',tasks:3,snooze:0,snoozeMin:0,snoozeTask:false,shuffle:90,math:5,mem:6,sim:.85,ramp:10,quiet:.5,idle:15,check:true,
+    desc:'לקום זה מאבק אמיתי אצלך. שלוש משימות, בלי נודניק, ובדיקת ערות 3 דקות אחרי שסיימת.'}};
+const TASKS={modeh:['מודה אני','אמירה בקול (או הקלדה) של "מודה אני"'],puzzle:['פאזל','סידור תמונת הזריחה בפאזל הזזה'],math:['תרגילי חשבון','כמה תרגילים קצרים בראש'],memory:['זיכרון צבעים','חזרה על רצף צבעים']};
+const MODEH='מוֹדָה אֲנִי לְפָנֶיךָ, מֶלֶךְ חַי וְקַיָּם, שֶׁהֶחֱזַרְתָּ בִּי נִשְׁמָתִי בְּחֶמְלָה, רַבָּה אֱמוּנָתֶךָ.';
+const DAYN=['א','ב','ג','ד','ה','ו','ש'];
+
+let S={answers:[],score:null,level:2,time:'07:00',days:[1,1,1,1,1,0,0],on:true,tasks:{modeh:1,puzzle:1,math:1,memory:1},sound:'beep',hist:{},ring:null,snoozeUntil:0,checkAt:0};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const L=()=>LEVELS[S.level];
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)};
+const rnd=n=>Math.floor(Math.random()*n);
+
+/* ---------- questionnaire ---------- */
+let qi=0;
+function qRender(){
+  $('#qNum').textContent='שאלה '+(qi+1)+' מתוך '+QUESTIONS.length;
+  $('#qBar').style.width=(qi/QUESTIONS.length*100)+'%';
+  $('#qText').textContent=QUESTIONS[qi][0];
+  $('#qOpts').innerHTML=QUESTIONS[qi][1].map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('');
+  $('#qBack').style.visibility=qi?'visible':'hidden';
+}
+$('#qOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;S.answers[qi]=+b.dataset.i;qi++;
+  if(qi<QUESTIONS.length)qRender();else qFinish()});
+$('#qBack').onclick=()=>{if(qi>0){qi--;qRender()}};
+$('#qStart').onclick=()=>{$('#qIntro').hidden=true;$('#qBody').hidden=false;qi=0;S.answers=[];qRender()};
+function qFinish(){
+  // snooze habit (q1) and what happens at the ring (q6) weigh double
+  const w=[2,1,1,1,1.5,2,1,1];
+  const sc=S.answers.reduce((a,v,i)=>a+v*w[i],0), max=3*w.reduce((a,b)=>a+b,0);
+  S.score=Math.round(sc/max*100);S.level=S.score<30?1:S.score<60?2:3;save();
+  $('#qBody').hidden=true;$('#qRes').hidden=false;
+  const l=L();$('#rTitle').textContent='רמת התעקשות: '+l.name;
+  $('#rMeter').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(i=>`<i class="${i<=Math.ceil(S.score/10)?'f':''}"></i>`).join('');
+  $('#rDesc').textContent='קושי לקום: '+S.score+' מתוך 100. '+l.desc;
+  $('#rRules').innerHTML=rules(l).map(r=>`<li>${r}</li>`).join('');
+}
+function rules(l){return[l.tasks+(l.tasks>1?' משימות':' משימה')+' עד שהשעון נכבה',
+  l.snooze?`${l.snooze===1?'נודניק אחד':l.snooze+' נודניקים'} של ${l.snoozeMin} דקות${l.snoozeTask?', אחרי תרגיל':''}`:'אין נודניק',
+  `אם את מפסיקה לפתור ${l.idle} שניות, הצלצול חוזר לעוצמה מלאה`,
+  l.check?'בדיקת ערות 3 דקות אחרי הסיום':'בלי בדיקת ערות']}
+$('#rGo').onclick=()=>{renderHome();show('home')};
+
+/* ---------- home ---------- */
+function nextAlarm(from=new Date()){
+  if(!S.days.some(Boolean))return null;
+  const [h,m]=S.time.split(':').map(Number);
+  for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);
+    if(d>from&&S.days[d.getDay()])return d}
+  return null}
+function untilText(d){const ms=d-new Date(),h=Math.floor(ms/36e5),m=Math.round(ms%36e5/6e4);
+  return 'בעוד '+(h?h+' שע׳ ו-':'')+m+' דק׳'}
+function renderHome(){
+  $('#hTime').textContent=S.time;$('#tIn').value=S.time;$('#onIn').checked=S.on;
+  const n=nextAlarm();
+  $('#hNext').textContent=!S.on?'השעון כבוי':n?(n.getDate()===new Date().getDate()?'היום, ':'יום '+DAYN[n.getDay()]+'׳, ')+untilText(n):'לא נבחרו ימים';
+  $('#onSub').textContent=S.on?'יצלצל בימים המסומנים':'לא יצלצל';
+  $('#days').innerHTML=DAYN.map((d,i)=>`<button class="chip" data-d="${i}" aria-pressed="${!!S.days[i]}" aria-label="יום ${d}">${d}</button>`).join('');
+  $('#hLvl').textContent=L().name;$('#hLvlD').textContent=L().desc;$('#lvlSel').value=S.level;
+  $('#taskList').innerHTML=Object.entries(TASKS).map(([k,[t,d]])=>`<label class="tog"><input type="checkbox" data-t="${k}" ${S.tasks[k]?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('');
+  $('#sndSel').value=S.sound;
+  let html='',streak=0;
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const r=S.hist[dkey(d)];
+    html+=`<div class="${r?'y':''}">${DAYN[d.getDay()]}<br>${r?r.at:'–'}</div>`}
+  for(let i=0;;i++){const d=new Date();d.setDate(d.getDate()-i);if(S.hist[dkey(d)])streak++;else if(i>0)break;}
+  $('#hist').innerHTML=html;$('#streak').textContent=streak?streak+' בקרים ברצף':'';
+}
+$('#tIn').addEventListener('change',e=>{if(e.target.value){S.time=e.target.value;save();renderHome()}});
+$('#onIn').onchange=e=>{S.on=e.target.checked;save();renderHome()};
+$('#days').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.days[b.dataset.d]=S.days[b.dataset.d]?0:1;save();renderHome()};
+$('#lvlSel').onchange=e=>{S.level=+e.target.value;save();renderHome()};
+$('#redo').onclick=()=>{$('#qIntro').hidden=false;$('#qBody').hidden=true;$('#qRes').hidden=true;show('quiz')};
+$('#taskList').onchange=e=>{const k=e.target.dataset.t;S.tasks[k]=e.target.checked?1:0;
+  if(!Object.values(S.tasks).some(Boolean)){S.tasks.math=1;}save();renderHome()};
+$('#sndSel').onchange=e=>{S.sound=e.target.value;save()};
+$('#sndTry').onclick=()=>{unlock();startSound(.6);setTimeout(stopSound,2500)};
+
+/* ---------- sound ---------- */
+let ac,master,sndTimer,vol=0;
+function unlock(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+  const k=ac.createConstantSource?ac.createConstantSource():null;if(k){const g=ac.createGain();g.gain.value=0;k.connect(g).connect(ac.destination);k.start()}}
+  if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tone(f,t,dur,type='sine',f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.02);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+const PATTERNS={
+ beep:t=>{for(let i=0;i<4;i++)tone(880,t+i*.18,.12,'square')},
+ bells:t=>{[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.22,.9))},
+ birds:t=>{for(let i=0;i<5;i++)tone(2200+rnd(900),t+i*.14+Math.random()*.05,.09,'sine',3400+rnd(800))}};
+function startSound(v0){if(!ac)unlock();if(!ac)return;stopSound();vol=v0??.15;
+  const play=()=>{PATTERNS[S.sound](ac.currentTime+.02);if(navigator.vibrate)try{navigator.vibrate([400,200,400])}catch(e){}};
+  play();sndTimer=setInterval(play,1100);setVol()}
+function setVol(){if(master)master.gain.setTargetAtTime(Math.max(0,Math.min(1,vol)),ac.currentTime,.3)}
+function stopSound(){clearInterval(sndTimer);sndTimer=null;if(master)master.gain.setTargetAtTime(0,ac.currentTime,.05);if(navigator.vibrate)try{navigator.vibrate(0)}catch(e){}}
+
+/* ---------- wake lock / night ---------- */
+let lock=null;
+async function getLock(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){lock=null}
+  $('#nWarn').textContent=lock?'':'המסך עלול להיכבות לבד. כבי את נעילת המסך האוטומטית בהגדרות, או השאירי את הטלפון בטעינה.'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(S.night||S.ring))getLock()});
+$('#sleepBtn').onclick=()=>{unlock();try{Notification.requestPermission()}catch(e){}
+  if(!S.on){S.on=true}S.night=true;save();enterNight()};
+function enterNight(){show('night');getLock();tickNight()}
+function tickNight(){if(S.checkAt){$('#nTime').textContent=hm(new Date());$('#nMsg').textContent='בדיקת ערות ב-'+hm(new Date(S.checkAt))+'. אל תחזרי לישון.';return}
+  const n=S.snoozeUntil>Date.now()?new Date(S.snoozeUntil):nextAlarm();
+  $('#nTime').textContent=hm(new Date());
+  $('#nMsg').textContent=n?(S.snoozeUntil>Date.now()?'נודניק. מצלצל שוב ב-':'אעיר אותך ב-')+hm(n)+' · '+untilText(n):'לא נבחר יום לשעון'}
+$('#wakeEarly').onclick=()=>{S.night=!!S.checkAt;save();renderHome();show('home')};
+
+/* ---------- ringing ---------- */
+let idleAt=0;
+function pickTasks(n){const on=Object.keys(TASKS).filter(k=>S.tasks[k]);const out=[];
+  for(let i=0;i<n;i++){let pool=on.filter(k=>!out.includes(k));if(!pool.length)pool=on;out.push(pool[rnd(pool.length)])}return out}
+function startRing(test=false,forced){
+  S.ring={since:Date.now(),list:forced||pickTasks(L().tasks),step:0,test,snz:S.ring?.snz||0};S.snoozeUntil=0;save();resumeRing()}
+function resumeRing(){show('ring');getLock();
+  if(!ac||ac.state!=='running'){overlay('השעון מצלצל','לחצי כדי להמשיך. רענון הדף לא מכבה את השעון.','להמשיך',()=>{unlock();ringSound()})}
+  else ringSound();
+  try{if(Notification.permission==='granted'&&document.hidden)new Notification('בוקר טוב! השעון מצלצל',{body:'פתחי את האפליקציה ובצעי את המשימה'})}catch(e){}
+  renderTask()}
+function ringSound(){startSound(L().quiet);idleAt=Date.now()-L().idle*1000}
+function poke(){idleAt=Date.now()}
+function renderRing(){const r=S.ring,l=L();$('#rgTime').textContent=hm(new Date());
+  $('#rgSteps').innerHTML=r.list.map((_,i)=>`<i class="${i<r.step?'f':''}"></i>`).join('');
+  const left=l.snooze-(r.snz||0);$('#snzBtn').hidden=r.test||left<=0;
+  $('#snzBtn').textContent=`נודניק ${l.snoozeMin} דק׳ (נשאר${left>1?'ו':''} ${left})`;}
+function stepDone(){const r=S.ring;r.step++;save();
+  if(r.step>=r.list.length)finishRing();else{renderTask();say('יפה! עוד '+(r.list.length-r.step))}}
+function finishRing(){const r=S.ring;stopSound();const mins=Math.max(1,Math.round((Date.now()-r.since)/6e4));
+  if(!r.test){S.hist[dkey(new Date())]={at:hm(new Date()),mins,snz:r.snz||0}}
+  S.ring=null;S.night=false;
+  if(!r.test&&!r.check&&L().check){S.checkAt=Date.now()+18e4;S.night=true}
+  save();show('done');
+  $('#dMsg').textContent=r.test?'זה היה ניסיון. כך זה ייראה בבוקר.':'קמת ב-'+hm(new Date())+' אחרי '+mins+' דק׳'+(r.snz?' ו-'+r.snz+' נודניק'+(r.snz>1?'ים':''):'')+'.';
+  $('#dCheck').hidden=!S.checkAt;if(S.checkAt)$('#dCheckT').textContent='בעוד 3 דקות אבדוק שלא חזרת לישון. השאירי את הדף פתוח.';}
+$('#dHome').onclick=()=>{if(S.checkAt){enterNight();return}renderHome();show('home')};
+$('#snzBtn').onclick=()=>{const l=L();
+  if(l.snoozeTask){taskSnooze();return}doSnooze()};
+function doSnooze(){const l=L();S.ring.snz=(S.ring.snz||0)+1;S.snoozeUntil=Date.now()+l.snoozeMin*6e4;S.snzState=S.ring;S.ring=null;S.night=true;save();stopSound();enterNight()}
+const say=t=>{const m=document.querySelector('#task .msg');if(m){m.textContent=t;m.className='msg ok'}};
+
+/* ---------- tasks ---------- */
+const norm=s=>s.replace(/[֑-ׇ]/g,'').replace(/[^א-תa-z0-9 ]/gi,' ').replace(/\s+/g,' ').trim();
+function sim(a,b){a=norm(a);b=norm(b);const m=a.length,n=b.length;if(!m||!n)return 0;let p=[...Array(n+1).keys()];
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
+  return 1-p[n]/Math.max(m,n)}
+function renderTask(){renderRing();const k=S.ring.list[S.ring.step],T=$('#task');poke();
+  ({modeh:tModeh,puzzle:tPuzzle,math:tMath,memory:tMemory})[k](T)}
+
+function tModeh(T){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  T.innerHTML=`<h2>אמרי בקול: מודה אני</h2><div class="modeh">${MODEH}</div>
+   ${SR?'<button class="btn" id="mSay">לחצי ואמרי בקול</button><p class="small" style="text-align:center;margin:8px 0 0;color:#5d6b75">או הקלידי:</p>':''}
+   <input id="mIn" dir="rtl" placeholder="הקלידי את המשפט (בלי ניקוד)" autocomplete="off"><button class="btn" id="mOk">סיימתי</button><div class="msg"></div>`;
+  const check=t=>{const s=sim(t,MODEH);if(s>=L().sim){stepDone()}else{const m=T.querySelector('.msg');m.className='msg';
+    m.textContent='עוד לא. '+Math.round(s*100)+'% התאמה, צריך '+Math.round(L().sim*100)+'%'}};
+  $('#mOk').onclick=()=>check($('#mIn').value);$('#mIn').oninput=poke;
+  if(SR)$('#mSay').onclick=()=>{try{const r=new SR();r.lang='he-IL';r.interimResults=false;r.maxAlternatives=3;
+    master.gain.setTargetAtTime(0,ac.currentTime,.05);$('#mSay').textContent='מקשיבה...';poke();
+    r.onresult=e=>{const alts=[...e.results[0]].map(a=>a.transcript);const best=alts.sort((a,b)=>sim(b,MODEH)-sim(a,MODEH))[0];$('#mIn').value=best;check(best)};
+    r.onend=()=>{$('#mSay').textContent='לחצי ואמרי בקול';setVol();poke()};
+    r.onerror=()=>{const m=T.querySelector('.msg');m.className='msg';m.textContent='המיקרופון לא זמין כאן. אפשר להקליד.'};r.start()}catch(e){}}}
+
+function tMath(T){const l=L();let left=l.math,a,b,op,ans;
+  const gen=()=>{const t=S.level;op=rnd(t>=2?3:2);
+    if(op===0){a=10+rnd(t*30);b=10+rnd(t*30);ans=a+b}else if(op===1){a=30+rnd(t*40);b=5+rnd(25);ans=a-b}else{a=3+rnd(t===3?12:7);b=3+rnd(7);ans=a*b}
+    T.innerHTML=`<h2>תרגיל בראש · נשארו ${left}</h2><div class="prob">${a} ${['+','−','×'][op]} ${b} = ?</div>
+     <input id="aIn" inputmode="numeric" autocomplete="off" aria-label="תשובה"><button class="btn" id="aOk">בדיקה</button><div class="msg"></div>`;
+    const inp=$('#aIn');inp.focus();inp.oninput=poke;inp.onkeydown=e=>{if(e.key==='Enter')$('#aOk').click()};
+    $('#aOk').onclick=()=>{if(+inp.value===ans&&inp.value!==''){left--;if(!left)stepDone();else gen()}
+      else{if(S.level===3)left=l.math;gen();const m=T.querySelector('.msg');m.className='msg';m.textContent=S.level===3?'טעות. מתחילות מחדש.':'טעות. הנה תרגיל אחר.'}}};
+  gen()}
+
+function tPuzzle(T){let b=[0,1,2,3,4,5,6,7,8],e=8,prev=-1;const nb=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(j=>j>=0&&j<9);
+  do{for(let s=0;s<L().shuffle;s++){const o=nb(e).filter(j=>j!==prev),j=o[rnd(o.length)];[b[e],b[j]]=[b[j],b[e]];prev=e;e=j}}while(b.every((v,i)=>v===i));
+  const draw=()=>{$('#pz').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${v===8?'e':''}" style="background-position:${v%3*50}% ${Math.floor(v/3)*50}%" aria-label="חלק ${v+1}">${v===8?'':v+1}</button>`).join('')};
+  T.innerHTML=`<h2>סדרי את הזריחה</h2><p class="small" style="color:#5d6b75;margin:0">לחצי על חלק שליד המשבצת הריקה. סדר נכון: 1 עד 8.</p><div class="puz" id="pz"></div><div class="msg"></div>`;
+  draw();$('#pz').onclick=ev=>{const t=ev.target.closest('button');if(!t)return;const i=+t.dataset.i;poke();
+    if(nb(e).includes(i)){[b[e],b[i]]=[b[i],b[e]];e=i;draw();if(b.every((v,k)=>v===k))setTimeout(stepDone,350)}}}
+
+function tMemory(T){const C=['#f2545b','#ffc93c','#2a9d6f','#3a7bd5'],len=L().mem;let seq,pos,busy;
+  T.innerHTML=`<h2>זיכרון צבעים</h2><p class="small" style="color:#5d6b75;margin:0" id="mmT"></p><div class="pads" id="pads">${C.map((c,i)=>`<button data-i="${i}" style="background:${c}" aria-label="צבע ${i+1}"></button>`).join('')}</div><div class="msg"></div>`;
+  const pads=[...document.querySelectorAll('#pads button')];
+  const flash=(i,d=420)=>new Promise(r=>{pads[i].classList.add('lit');setTimeout(()=>{pads[i].classList.remove('lit');setTimeout(r,180)},d)});
+  const play=async()=>{busy=true;$('#mmT').textContent='צפי ברצף של '+len+' צבעים...';seq=Array.from({length:len},()=>rnd(4));pos=0;
+    await new Promise(r=>setTimeout(r,600));for(const i of seq)await flash(i);busy=false;$('#mmT').textContent='עכשיו את: לחצי באותו סדר';poke()};
+  $('#pads').onclick=async ev=>{const t=ev.target.closest('button');if(!t||busy)return;const i=+t.dataset.i;poke();flash(i,200);
+    if(i!==seq[pos]){const m=T.querySelector('.msg');m.className='msg';m.textContent='לא בסדר הנכון. רצף חדש.';play();return}
+    if(++pos===seq.length)setTimeout(stepDone,300)};
+  play()}
+
+function taskSnooze(){const a=6+rnd(7),b=4+rnd(6),T=$('#task');poke();
+  T.innerHTML=`<h2>רוצה נודניק? קודם תרגיל</h2><div class="prob">${a} × ${b} = ?</div><input id="sIn" inputmode="numeric" aria-label="תשובה"><button class="btn" id="sOk">לנודניק</button><button class="btn alt" id="sNo" style="color:#1d2a33">חזרה למשימה</button><div class="msg"></div>`;
+  $('#sIn').focus();$('#sOk').onclick=()=>{if(+$('#sIn').value===a*b)doSnooze();else{T.querySelector('.msg').textContent='טעות. אין נודניק.';setTimeout(renderTask,900)}};$('#sNo').onclick=renderTask}
+
+/* ---------- awake check ---------- */
+let ckTimer;
+function startCheck(){S.checkAt=0;S.night=false;save();show('check');unlock();let s=60;$('#ckSec').textContent=s;
+  try{PATTERNS.bells(ac.currentTime+.05);master.gain.setTargetAtTime(.35,ac.currentTime,.1);setTimeout(()=>master.gain.setTargetAtTime(0,ac.currentTime,.3),2500)}catch(e){}
+  clearInterval(ckTimer);ckTimer=setInterval(()=>{s--;$('#ckSec').textContent=s;if(s<=0){clearInterval(ckTimer);S.ring=null;startRing(false,['math']);S.ring.check=true;save()}},1000)}
+$('#ckBtn').onclick=()=>{clearInterval(ckTimer);stopSound();renderHome();show('home')};
+
+/* ---------- overlay ---------- */
+function overlay(t,p,b,fn){$('#ovT').textContent=t;$('#ovP').textContent=p;$('#ovB').textContent=b;$('#ov').classList.add('on');
+  $('#ovB').onclick=()=>{$('#ov').classList.remove('on');fn()}}
+
+/* ---------- main clock ---------- */
+let lastFired=S.lastFired||0;
+function tick(){const now=new Date();
+  if(S.ring){$('#rgTime').textContent=hm(now);const l=L();
+    if(sndTimer){const idle=(Date.now()-idleAt)/1000;
+      vol=idle<l.idle?l.quiet:Math.min(1,l.quiet+(idle-l.idle)/l.ramp*(1-l.quiet));setVol()}
+    return}
+  if(S.checkAt&&Date.now()>=S.checkAt){startCheck();return}
+  if(S.snoozeUntil&&Date.now()>=S.snoozeUntil){const st=S.snzState;S.ring=st;S.snzState=null;S.snoozeUntil=0;S.ring.since=S.ring.since||Date.now();save();resumeRing();return}
+  if(S.on&&!S.snoozeUntil){const [h,m]=S.time.split(':').map(Number);const t=new Date(now);t.setHours(h,m,0,0);
+    const due=now>=t&&now-t<30*6e4&&S.days[now.getDay()]&&lastFired<t.getTime();
+    if(due){lastFired=S.lastFired=t.getTime();startRing();return}}
+  if($('#night').classList.contains('on'))tickNight();
+  if($('#home').classList.contains('on')&&now.getSeconds()===0)renderHome()}
+$('#testBtn').onclick=()=>{unlock();startRing(true)};
+document.addEventListener('click',()=>{if(ac&&ac.state==='suspended')ac.resume()},true);
+
+/* ---------- boot ---------- */
+if(S.ring)resumeRing();
+else if(S.score===null)show('quiz');
+else if(S.checkAt||S.snoozeUntil||S.night){renderHome();show('home');overlay('השעון עדיין דרוך','לחצי כדי להחזיר את מצב הלילה (צריך לחיצה כדי שהצליל יוכל לצלצל).','חזרה למצב לילה',()=>{unlock();enterNight()})}
+else{renderHome();show('home')}
+setInterval(tick,1000);
+}
+</script>
+</body>
+</html>

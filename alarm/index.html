@@ -71,7 +71,8 @@ select{min-height:44px;border-radius:12px;border:2px solid var(--line);backgroun
 .prob{font-size:44px;font-weight:800;text-align:center;direction:ltr;margin:6px 0 10px}
 .puz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:330px;margin:8px auto 0;aspect-ratio:1;direction:ltr}
 .puz button{border:0;border-radius:10px;font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.35);cursor:pointer;background-image:radial-gradient(circle at 50% 62%,#fff3b0 0 9%,#ffc93c 10% 20%,transparent 21%),linear-gradient(180deg,#233d4d,#3d5a6c 45%,#f2545b 75%,#ffc93c);background-size:300% 300%}
-.puz button.e{visibility:hidden}
+.puz button.sel{outline:4px solid #ffc93c;outline-offset:-4px;transform:scale(.94)}
+.puz button.ok{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:320px;margin:10px auto 0}
 .pads button{aspect-ratio:1;border:0;border-radius:20px;opacity:.55;cursor:pointer;transition:opacity .12s,transform .12s}
 .pads button.lit{opacity:1;transform:scale(1.04)}
@@ -211,13 +212,13 @@ const QUESTIONS=[
  ['את ישנה באותן שעות כל יום, גם בסוף השבוע?',['כן, בערך אותן שעות','כמעט','בסוף השבוע הרבה יותר מאוחר','אין לי שעות קבועות']],
  ['את יותר אדם של בוקר או של לילה?',['של בוקר','יותר בוקר','יותר לילה','ממש של לילה']]];
 const LEVELS={
- 1:{name:'עדינה',tasks:1,snooze:2,snoozeMin:9,snoozeTask:false,shuffle:22,math:3,mem:4,sim:.6,ramp:60,quiet:.18,idle:45,check:false,
+ 1:{name:'עדינה',tasks:1,snooze:2,snoozeMin:9,snoozeTask:false,shuffle:2,math:3,mem:4,sim:.6,ramp:60,quiet:.18,idle:45,check:false,
     desc:'את קמה די בקלות. השעון יבקש ממך משימה אחת קטנה, ויאפשר נודניק.'},
- 2:{name:'עקשנית',tasks:2,snooze:1,snoozeMin:5,snoozeTask:true,shuffle:45,math:4,mem:5,sim:.75,ramp:30,quiet:.35,idle:30,check:false,
+ 2:{name:'עקשנית',tasks:2,snooze:1,snoozeMin:5,snoozeTask:true,shuffle:3,math:4,mem:5,sim:.75,ramp:30,quiet:.35,idle:30,check:false,
     desc:'הבוקר קצת קשה לך. שתי משימות, ונודניק אחד בלבד, וגם אותו צריך להרוויח בתרגיל.'},
- 3:{name:'בלתי מתפשרת',tasks:3,snooze:0,snoozeMin:0,snoozeTask:false,shuffle:90,math:5,mem:6,sim:.85,ramp:10,quiet:.5,idle:15,check:true,
+ 3:{name:'בלתי מתפשרת',tasks:3,snooze:0,snoozeMin:0,snoozeTask:false,shuffle:4,math:5,mem:6,sim:.85,ramp:10,quiet:.5,idle:15,check:true,
     desc:'לקום זה מאבק אמיתי אצלך. שלוש משימות, בלי נודניק, ובדיקת ערות 3 דקות אחרי שסיימת.'}};
-const TASKS={modeh:['מודה אני','אמירה בקול (או הקלדה) של "מודה אני"'],puzzle:['פאזל','סידור תמונת הזריחה בפאזל הזזה'],math:['תרגילי חשבון','כמה תרגילים קצרים בראש'],memory:['זיכרון צבעים','חזרה על רצף צבעים']};
+const TASKS={modeh:['מודה אני','אמירה בקול (או הקלדה) של "מודה אני"'],puzzle:['פאזל','סידור תמונת זריחה בהחלפת חלקים'],math:['תרגילי חשבון','כמה תרגילים קצרים בראש'],memory:['זיכרון צבעים','חזרה על רצף צבעים']};
 const MODEH='מוֹדָה אֲנִי לְפָנֶיךָ, מֶלֶךְ חַי וְקַיָּם, שֶׁהֶחֱזַרְתָּ בִּי נִשְׁמָתִי בְּחֶמְלָה, רַבָּה אֱמוּנָתֶךָ.';
 const DAYN=['א','ב','ג','ד','ה','ו','ש'];
 
@@ -390,12 +391,16 @@ function tMath(T){const l=L();let left=l.math,a,b,op,ans;
       else{if(S.level===3)left=l.math;gen();const m=T.querySelector('.msg');m.className='msg';m.textContent=S.level===3?'טעות. מתחילות מחדש.':'טעות. הנה תרגיל אחר.'}}};
   gen()}
 
-function tPuzzle(T){let b=[0,1,2,3,4,5,6,7,8],e=8,prev=-1;const nb=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(j=>j>=0&&j<9);
-  do{for(let s=0;s<L().shuffle;s++){const o=nb(e).filter(j=>j!==prev),j=o[rnd(o.length)];[b[e],b[j]]=[b[j],b[e]];prev=e;e=j}}while(b.every((v,i)=>v===i));
-  const draw=()=>{$('#pz').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${v===8?'e':''}" style="background-position:${v%3*50}% ${Math.floor(v/3)*50}%" aria-label="חלק ${v+1}">${v===8?'':v+1}</button>`).join('')};
-  T.innerHTML=`<h2>סדרי את הזריחה</h2><p class="small" style="color:#5d6b75;margin:0">לחצי על חלק שליד המשבצת הריקה. סדר נכון: 1 עד 8.</p><div class="puz" id="pz"></div><div class="msg"></div>`;
+function tPuzzle(T){const b=[0,1,2,3,4,5,6,7,8];let sel=-1;
+  // a few random swaps only: each misplaced pair needs just two taps to fix
+  const k=L().shuffle,ids=[...b].sort(()=>Math.random()-.5).slice(0,k*2);
+  for(let i=0;i<ids.length;i+=2)[b[ids[i]],b[ids[i+1]]]=[b[ids[i+1]],b[ids[i]]];
+  const draw=()=>{$('#pz').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${i===sel?'sel':''}${v===i?' ok':''}" style="background-position:${v%3*50}% ${Math.floor(v/3)*50}%" aria-label="חלק ${v+1}">${v+1}</button>`).join('');
+    $('#pzL').textContent='נשארו '+b.filter((v,i)=>v!==i).length+' חלקים לא במקום'};
+  T.innerHTML=`<h2>סדרי את הזריחה</h2><p class="small" style="color:#5d6b75;margin:0">לחצי על חלק, ואז על המקום שלו. שני החלקים יתחלפו. הסדר: 1 עד 9.</p><div class="puz" id="pz"></div><p class="small" id="pzL" style="text-align:center;margin:8px 0 0;color:#5d6b75"></p><div class="msg"></div>`;
   draw();$('#pz').onclick=ev=>{const t=ev.target.closest('button');if(!t)return;const i=+t.dataset.i;poke();
-    if(nb(e).includes(i)){[b[e],b[i]]=[b[i],b[e]];e=i;draw();if(b.every((v,k)=>v===k))setTimeout(stepDone,350)}}}
+    if(sel<0){sel=i}else if(sel===i){sel=-1}else{[b[sel],b[i]]=[b[i],b[sel]];sel=-1}
+    draw();if(b.every((v,j)=>v===j))setTimeout(stepDone,400)}}
 
 function tMemory(T){const C=['#f2545b','#ffc93c','#2a9d6f','#3a7bd5'],len=L().mem;let seq,pos,busy;
   T.innerHTML=`<h2>זיכרון צבעים</h2><p class="small" style="color:#5d6b75;margin:0" id="mmT"></p><div class="pads" id="pads">${C.map((c,i)=>`<button data-i="${i}" style="background:${c}" aria-label="צבע ${i+1}"></button>`).join('')}</div><div class="msg"></div>`;

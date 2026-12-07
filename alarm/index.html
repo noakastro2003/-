@@ -3,92 +3,147 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#233d4d">
+<meta name="theme-color" content="#ffc9b9">
 <title>שעון מעורר עם משימה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm, firm-but-kind morning coach, short sentences, spoken to her.
-   IDEA: a bedside alarm clock at dawn; the sun rises behind the time.
-   PICTURE: a huge clock face over a rising sun; on ring, the screen turns sunrise coral.
-   COLOUR and TYPE: deep slate #233d4d, sunrise coral #f2545b, sun yellow #ffc93c; Rubik 800 + Rubik.
-   LAYOUT: one calm column, max 560px, one screen at a time (quiz, home, night, ring, done). */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#141c22);--ink:light-dark(#1d2a33,#f1ece4);--mut:light-dark(#5d6b75,#a8b3ba);--card:light-dark(#ffffff,#1d2830);--line:light-dark(#eadfd2,#2c3a44);--deep:#233d4d;--coral:#f2545b;--sun:#ffc93c;--ok:#2a9d6f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: warm, kind, a little playful; short sentences spoken to her.
+   IDEA: the sky outside the window at dawn: the app is that sky, from night stars to sunrise.
+   PICTURE: an illustrated dawn sky with sun, clouds and soft hills holding a huge light-weight clock.
+   COLOUR and TYPE: peach-pink dawn #ffd9c7/#ffc2cc, ink #2b2d42, coral #ff6b81, sun #ffb347; Rubik 300 for the clock, 500/700 for text.
+   LAYOUT: phone column max 480px; full-bleed sky on top, soft white cards with shadows, one screen at a time. */
+:root{color-scheme:light;--ink:#2b2d42;--mut:#7a7d92;--coral:#ff6b81;--coral2:#ff8e6b;--sun:#ffb347;--blue:#5b8def;--mint:#3ccf91;--card:#fff;--soft:#fff4ef;--sh:0 10px 30px -12px rgba(120,60,70,.25),0 2px 6px rgba(120,60,70,.06)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-main{max-width:560px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+html{background:#ffe9df}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(180deg,#ffd9c7 0,#ffe7de 380px,#fff6f1 760px)}
+main{max-width:480px;margin:0 auto;padding:22px 18px 56px}
 .scr{display:none}.scr.on{display:block}
-h1,h2{font-weight:800;line-height:1.1;margin:0 0 10px;text-wrap:balance}
-h1{font-size:clamp(30px,8vw,44px)}h2{font-size:24px}
+h1,h2{font-weight:700;line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(28px,8vw,36px)}h2{font-size:21px}
 p{margin:0 0 12px}.mut{color:var(--mut)}.small{font-size:14px}
-button,select,input{font:inherit;font-size:16px}
-.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--deep);color:#fff;font-weight:700;font-size:18px;cursor:pointer;padding:12px 18px;margin-top:10px}
-.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn.sun{background:var(--sun);color:#1d2a33}
-.btn:disabled{opacity:.45}
-.btn:focus-visible,.opt:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
-.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,input{font:inherit;font-size:16px;color:inherit}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;min-height:56px;border:0;border-radius:99px;cursor:pointer;padding:12px 22px;margin-top:12px;
+  font-weight:500;font-size:18px;color:#fff;background:linear-gradient(135deg,var(--coral),var(--coral2));box-shadow:0 10px 24px -10px rgba(255,107,129,.8)}
+.btn:active{transform:scale(.98)}
+.btn.dark{background:linear-gradient(135deg,#2b2d42,#4a4e74);box-shadow:0 12px 26px -12px rgba(43,45,66,.8)}
+.btn.ghost{background:rgba(255,255,255,.7);color:var(--ink);box-shadow:none;border:1.5px solid rgba(43,45,66,.1)}
+.link{background:none;border:0;color:var(--coral);font-weight:500;cursor:pointer;padding:10px 4px;min-height:44px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--card);border-radius:26px;padding:20px;margin-top:16px;box-shadow:var(--sh)}
+.card h3{margin:0;font-size:17px;font-weight:700}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+/* switch */
+.sw{position:relative;width:52px;height:32px;flex:none}.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:rgba(43,45,66,.18);transition:.2s}
+.sw i::after{content:"";position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:.2s}
+.sw input:checked+i{background:var(--mint)}.sw input:checked+i::after{right:23px}
+/* segmented */
+.seg{display:flex;background:var(--soft);border-radius:16px;padding:4px;gap:4px;margin-top:12px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:12px;background:transparent;cursor:pointer;font-weight:500;color:var(--mut);padding:6px 4px;line-height:1.2}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(120,60,70,.15)}
 /* quiz */
-.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 22px}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
-.opt{display:block;width:100%;text-align:start;min-height:54px;padding:12px 16px;margin-top:10px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:17px}
-.opt:hover{border-color:var(--coral)}
-.lvl{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--coral);color:#fff;font-weight:700;font-size:14px}
-.meter{display:flex;gap:6px;margin:14px 0}.meter i{flex:1;height:12px;border-radius:6px;background:var(--line)}.meter i.f{background:var(--coral)}
-ul.rules{padding-inline-start:20px;margin:8px 0 0}ul.rules li{margin-bottom:4px}
-/* home clock */
-.dial{position:relative;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#233d4d 0%,#3d5a6c 55%,#f2a65a 100%);color:#fff;padding:34px 20px 26px;text-align:center;min-height:250px}
-.dial svg{position:absolute;inset:auto 0 0 0;width:100%;height:60%}
-.dial .t{position:relative;font-weight:800;font-size:clamp(64px,22vw,104px);line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;direction:ltr}
-.dial .s{position:relative;margin-top:8px;font-size:17px;opacity:.95}
-.dial input[type=time]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{flex:1 0 40px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
-.chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
-.tog{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;padding:4px 0}
-.tog input{width:22px;height:22px;accent-color:var(--coral);flex:none}
-.tog b{display:block;font-weight:500}.tog small{display:block;color:var(--mut);font-size:14px}
-select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px}
-.hist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px;text-align:center;font-size:13px}
-.hist div{border-radius:10px;padding:6px 2px;background:var(--line)}.hist div.y{background:var(--ok);color:#fff}
+.qart{display:block;width:100%;height:170px;margin:-22px 0 14px}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.7);overflow:hidden;margin:10px 0 22px}.bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--sun),var(--coral));transition:width .3s}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:start;min-height:62px;padding:12px 16px;margin-top:10px;border-radius:20px;border:0;background:#fff;cursor:pointer;font-size:17px;box-shadow:var(--sh);transition:transform .12s}
+.opt:active{transform:scale(.98)}
+.opt b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--coral);font-weight:700;flex:none}
+.meter{height:14px;border-radius:99px;background:linear-gradient(to left,var(--mint),var(--sun),var(--coral));position:relative;margin:22px 0 8px}
+.meter i{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid var(--ink);transform:translate(50%,-50%)}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+ul.rules{list-style:none;padding:0;margin:10px 0 0}ul.rules li{display:flex;gap:10px;align-items:flex-start;padding:7px 0}
+ul.rules li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--coral);margin-top:9px;flex:none}
+/* home sky */
+.sky{position:relative;margin:-22px -18px 0;height:330px;overflow:hidden;color:#fff;text-align:center;border-radius:0 0 36px 36px;
+  background:linear-gradient(180deg,#8fa8ff 0%,#c3a9f0 30%,#ffb3b3 62%,#ffd29d 100%)}
+.sky svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.sky .top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:18px 20px 0;font-weight:500}
+.sky .t{position:relative;font-weight:300;font-size:clamp(84px,27vw,112px);line-height:1;margin-top:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;direction:ltr;text-shadow:0 4px 24px rgba(120,60,90,.35)}
+.sky .s{position:relative;margin-top:6px;font-size:17px;text-shadow:0 1px 8px rgba(120,60,90,.4)}
+.sky .edit{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.28);font-size:14px;backdrop-filter:blur(6px)}
+.sky input[type=time]{position:absolute;left:0;right:0;top:60px;height:170px;opacity:0;cursor:pointer;width:100%;z-index:2}
+.sky.off{filter:grayscale(.7) brightness(.95)}
+.days{display:flex;gap:6px;justify-content:space-between;margin-top:14px}
+.days button{width:42px;height:42px;flex:none;border-radius:50%;border:0;background:var(--soft);color:var(--mut);font-weight:700;cursor:pointer}
+.days button[aria-pressed=true]{background:linear-gradient(135deg,var(--coral),var(--coral2));color:#fff;box-shadow:0 6px 14px -6px rgba(255,107,129,.9)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{position:relative;text-align:start;border:0;border-radius:20px;padding:14px;min-height:108px;cursor:pointer;background:var(--soft);color:var(--mut);transition:.15s}
+.tile .ic{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#fff;margin-bottom:8px}
+.tile b{display:block;font-weight:700;color:var(--ink);font-size:16px}.tile small{display:block;font-size:13px;line-height:1.3}
+.tile .ck{position:absolute;top:12px;left:12px;width:24px;height:24px;border-radius:50%;border:2px solid rgba(43,45,66,.2);display:grid;place-items:center}
+.tile .ck svg{width:14px;height:14px;opacity:0}
+.tile[aria-pressed=true]{background:var(--c);color:rgba(255,255,255,.9);box-shadow:0 10px 20px -12px var(--c)}
+.tile[aria-pressed=true] b{color:#fff}.tile[aria-pressed=true] .ic{background:rgba(255,255,255,.25);color:#fff}
+.tile[aria-pressed=true] .ck{background:#fff;border-color:#fff;color:var(--c)}.tile[aria-pressed=true] .ck svg{opacity:1}
+.tile .ic{color:var(--c)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center;font-size:12px;color:var(--mut)}
+.week i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;background:var(--soft);font-style:normal;font-weight:700;font-size:13px;color:var(--mut)}
+.week .y i{background:radial-gradient(circle at 35% 35%,#ffe08a,var(--sun));color:#7a4a00}
+.pill{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--soft);color:var(--coral);font-weight:500;font-size:14px}
+.play{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
 /* night */
-#night{position:fixed;inset:0;background:#0b1014;color:#c9d3d9;z-index:5;text-align:center;padding:12vh 20px 20px}
-#night .t{font-size:clamp(72px,26vw,140px);font-weight:800;color:#5d7380;font-variant-numeric:tabular-nums;direction:ltr;line-height:1}
-#night .btn{max-width:320px;margin:30px auto 0;background:#1d2830}
+#night{position:fixed;inset:0;z-index:5;text-align:center;padding:14vh 22px 22px;color:#c7cbe8;
+  background:radial-gradient(1.5px 1.5px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 78% 12%,#fff9,transparent),radial-gradient(1.5px 1.5px at 62% 32%,#fff6,transparent),radial-gradient(1px 1px at 30% 40%,#fff7,transparent),radial-gradient(1px 1px at 88% 52%,#fff6,transparent),radial-gradient(1.5px 1.5px at 20% 70%,#fff5,transparent),radial-gradient(1px 1px at 52% 8%,#fff8,transparent),radial-gradient(1px 1px at 40% 82%,#fff4,transparent),
+  linear-gradient(180deg,#0d1030,#1b1f4b 60%,#2b2560)}
+#night .moon{width:74px;height:74px;margin:0 auto 18px;display:block}
+#night .t{font-size:clamp(80px,28vw,140px);font-weight:300;color:#8c92c9;font-variant-numeric:tabular-nums;direction:ltr;line-height:1}
+#night .btn{max-width:300px;margin:34px auto 0;background:rgba(255,255,255,.08);box-shadow:none;color:#c7cbe8}
 /* ring */
-#ring,#check{position:fixed;inset:0;z-index:9;background:var(--coral);color:#fff;overflow:auto}
-#ring main,#check main{padding-top:24px}
-#ring .t{font-size:clamp(56px,18vw,88px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;text-align:center}
-.steps{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}.steps i{width:34px;height:8px;border-radius:4px;background:rgba(255,255,255,.35)}.steps i.f{background:#fff}
-.task{background:#fff;color:#1d2a33;border-radius:22px;padding:18px;margin-top:14px}
-.task h2{font-size:22px}
-.task .btn{background:var(--deep)}
-.task input{width:100%;min-height:54px;border-radius:14px;border:2px solid #e2d8cc;padding:8px 14px;font-size:22px;text-align:center}
-.modeh{font-size:22px;line-height:1.7;font-weight:500;background:#fff6e2;border-radius:14px;padding:12px 14px;margin-bottom:8px}
-.msg{min-height:24px;font-weight:700;color:var(--coral);margin-top:8px}.msg.ok{color:var(--ok)}
-.prob{font-size:44px;font-weight:800;text-align:center;direction:ltr;margin:6px 0 10px}
-.puz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:330px;margin:8px auto 0;aspect-ratio:1;direction:ltr}
-.puz button{border:0;border-radius:10px;font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.35);cursor:pointer;background-image:radial-gradient(circle at 50% 62%,#fff3b0 0 9%,#ffc93c 10% 20%,transparent 21%),linear-gradient(180deg,#233d4d,#3d5a6c 45%,#f2545b 75%,#ffc93c);background-size:300% 300%}
-.puz button.sel{outline:4px solid #ffc93c;outline-offset:-4px;transform:scale(.94)}
-.puz button.ok{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
-.pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:320px;margin:10px auto 0}
-.pads button{aspect-ratio:1;border:0;border-radius:20px;opacity:.55;cursor:pointer;transition:opacity .12s,transform .12s}
-.pads button.lit{opacity:1;transform:scale(1.04)}
-.snz{background:transparent;border:2px solid rgba(255,255,255,.7);color:#fff}
-.done{text-align:center;padding-top:30px}
-.big{font-size:clamp(48px,14vw,72px);font-weight:800;line-height:1}
-.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px}
-.ov.on{display:flex}.ov .card{max-width:420px;width:100%;text-align:center}
+#ring,#check,#done{position:fixed;inset:0;z-index:9;color:#fff;overflow:auto;background:linear-gradient(170deg,#ff6b81,#ff8e6b 50%,#ffb347);background-size:100% 200%}
+#done{background:linear-gradient(180deg,#8fa8ff,#ffb3b3 55%,#ffd29d)}
+#ring main,#check main{padding-top:26px}
+#ring .t{font-size:clamp(64px,20vw,92px);font-weight:300;line-height:1;font-variant-numeric:tabular-nums;direction:ltr;text-align:center}
+.steps{display:flex;gap:8px;justify-content:center;margin:14px 0 4px}.steps i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.4);transition:.3s}.steps i.f{background:#fff;width:28px;border-radius:6px}
+.task{background:#fff;color:var(--ink);border-radius:30px;padding:22px 20px;margin-top:16px;box-shadow:0 24px 50px -20px rgba(120,30,40,.5)}
+.task h2{font-size:21px}
+.task input{width:100%;min-height:58px;border-radius:18px;border:2px solid #f1e4de;background:var(--soft);padding:8px 14px;font-size:22px;text-align:center}
+.task input:focus{border-color:var(--coral);outline:none}
+.modeh{font-size:22px;line-height:1.8;font-weight:500;background:linear-gradient(135deg,#fff6e0,#ffeef0);border-radius:20px;padding:14px 16px;margin-bottom:10px;color:#5a3d2b}
+.msg{min-height:24px;font-weight:500;color:var(--coral);margin-top:10px;text-align:center}.msg.ok{color:var(--mint)}
+.prob{font-size:52px;font-weight:300;text-align:center;direction:ltr;margin:4px 0 12px}
+.puz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px;margin:12px auto 0;aspect-ratio:1;direction:ltr}
+.puz button{border:0;border-radius:16px;font-size:28px;font-weight:500;color:#fff;text-shadow:0 2px 6px rgba(80,30,60,.45);cursor:pointer;transition:transform .12s;
+  background-image:radial-gradient(circle at 50% 62%,#fff6c8 0 9%,#ffb347 10% 21%,transparent 22%),linear-gradient(180deg,#8fa8ff,#c3a9f0 35%,#ffb3b3 65%,#ffd29d);background-size:300% 300%}
+.puz button.sel{transform:scale(.9);box-shadow:0 0 0 4px var(--coral)}
+.puz button.ok{opacity:.92}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:300px;margin:14px auto 0}
+.pads button{aspect-ratio:1;border:0;border-radius:26px;opacity:.45;cursor:pointer;transition:opacity .12s,transform .12s}
+.pads button.lit{opacity:1;transform:scale(1.05)}
+.snz{background:rgba(255,255,255,.2);box-shadow:none;border:1.5px solid rgba(255,255,255,.6)}
+.done{text-align:center;padding-top:8vh}
+.big{font-size:clamp(46px,14vw,64px);font-weight:700;line-height:1}
+.sunart{width:180px;height:180px;display:block;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}.rays{transform-origin:100px 100px;animation:spin 30s linear infinite}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(30,20,40,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+.ov.on{display:flex}.ov .card{max-width:400px;width:100%;text-align:center}
+@keyframes glow{50%{background-position:0 100%}}#ring{animation:glow 3s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@keyframes pulse{50%{filter:brightness(1.12)}}#ring{animation:pulse 1.2s infinite}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3.2"/></symbol>
+ <symbol id="i-modeh" viewBox="0 0 24 24"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v3M5.2 9.8l1.8 1.6M18.8 9.8 17 11.4"/></symbol>
+ <symbol id="i-puzzle" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor"/></symbol>
+ <symbol id="i-math" viewBox="0 0 24 24"><path d="M4 7h6M7 4v6M14 7h6M4.5 14.5l5 5M9.5 14.5l-5 5M14 15.5h6M14 19h6"/></symbol>
+ <symbol id="i-memory" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="7.5" r="3.5" fill="currentColor"/><circle cx="7.5" cy="16.5" r="3.5" fill="currentColor"/><circle cx="16.5" cy="16.5" r="3.5"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></symbol>
+</svg>
 
 <!-- ===== Questionnaire ===== -->
 <section id="quiz" class="scr"><main>
+  <svg class="qart" viewBox="0 0 400 170" aria-hidden="true">
+    <defs><radialGradient id="qs" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="200" cy="120" r="90" fill="url(#qs)" opacity=".6"/><circle cx="200" cy="120" r="44" fill="#ffc46b"/>
+    <path d="M300 48a22 22 0 1 1-20-30 17 17 0 0 0 20 30z" fill="#fff" opacity=".9"/>
+    <g fill="#fff"><circle cx="90" cy="40" r="2.5"/><circle cx="130" cy="22" r="1.8"/><circle cx="340" cy="90" r="2"/><circle cx="60" cy="80" r="1.6"/></g>
+    <path d="M0 150Q100 110 200 140T400 128V170H0Z" fill="#ffb3b3"/><path d="M0 162Q140 140 260 160T400 156V170H0Z" fill="#ff9aa6"/>
+  </svg>
   <div id="qIntro">
     <h1>לפני שמתחילות: איך את ישנה?</h1>
     <p>שמונה שאלות קצרות על דפוסי השינה שלך. לפי התשובות אדע כמה קשה לך לקום וכמה להתעקש איתך בבוקר.</p>
@@ -96,86 +151,86 @@ select{min-height:44px;border-radius:12px;border:2px solid var(--line);backgroun
     <button class="btn" id="qStart">בואי נתחיל</button>
   </div>
   <div id="qBody" hidden>
-    <div class="row small mut"><span id="qNum"></span><button class="btn alt" id="qBack" style="width:auto;min-height:40px;margin:0;font-size:15px">חזרה</button></div>
+    <div class="row small mut"><span id="qNum"></span><button class="link" id="qBack">חזרה</button></div>
     <div class="bar"><i id="qBar"></i></div>
-    <h2 id="qText"></h2>
+    <h2 id="qText" style="font-size:23px"></h2>
     <div id="qOpts"></div>
   </div>
   <div id="qRes" hidden>
-    <p class="mut">התוצאה שלך</p>
+    <p class="mut" style="margin:0">התוצאה שלך</p>
     <h1 id="rTitle"></h1>
-    <div class="meter" id="rMeter"></div>
-    <p id="rDesc"></p>
-    <div class="card"><b>מה זה אומר בבוקר:</b><ul class="rules" id="rRules"></ul></div>
+    <div class="meter"><i id="rDot"></i></div>
+    <div class="mlab"><span>קמה בקלות</span><span>קשה לי מאוד</span></div>
+    <p id="rDesc" style="margin-top:14px"></p>
+    <div class="card"><h3>מה זה אומר בבוקר</h3><ul class="rules" id="rRules"></ul></div>
     <button class="btn" id="rGo">לקביעת השעון</button>
   </div>
 </main></section>
 
 <!-- ===== Home ===== -->
 <section id="home" class="scr"><main>
-  <div class="dial">
-    <svg viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
-      <circle cx="200" cy="150" r="70" fill="#ffc93c" opacity=".95"/>
-      <circle cx="200" cy="150" r="96" fill="#ffc93c" opacity=".18"/>
-      <path d="M0 130 Q100 100 200 128 T400 120 V160 H0Z" fill="#233d4d" opacity=".55"/>
-      <path d="M0 146 Q120 126 230 146 T400 140 V160 H0Z" fill="#1a2e3a"/>
+  <div class="sky" id="sky">
+    <svg class="scene" viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><radialGradient id="hs" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d0"/><stop offset=".5" stop-color="#ffc46b" stop-opacity=".7"/><stop offset="1" stop-color="#ffc46b" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="200" cy="292" r="150" fill="url(#hs)"/><circle cx="200" cy="292" r="62" fill="#ffd27a"/><circle cx="200" cy="292" r="48" fill="#ffe3a3"/>
+      <g fill="#fff" opacity=".75"><ellipse cx="60" cy="214" rx="44" ry="11"/><ellipse cx="84" cy="205" rx="24" ry="13"/><ellipse cx="338" cy="236" rx="48" ry="12"/><ellipse cx="356" cy="226" rx="24" ry="13"/></g>
+      <g fill="#fff"><circle cx="40" cy="30" r="1.6"/><circle cx="360" cy="44" r="2"/><circle cx="300" cy="20" r="1.3"/><circle cx="150" cy="40" r="1.2"/></g>
+      <path d="M0 285Q90 250 190 280T400 268V330H0Z" fill="#ff9aa6" opacity=".85"/>
+      <path d="M0 306Q130 280 250 304T400 296V330H0Z" fill="#ff7f96"/>
     </svg>
+    <div class="top"><span id="onSub"></span><label class="sw"><input type="checkbox" id="onIn" aria-label="השעון פעיל"><i></i></label></div>
     <div class="t" id="hTime">07:00</div>
     <div class="s" id="hNext"></div>
+    <span class="edit"><svg class="i" style="width:16px;height:16px"><use href="#i-edit"/></svg>לחצי על השעה לשינוי</span>
     <input type="time" id="tIn" aria-label="שעת השעון המעורר">
   </div>
-  <p class="mut small" style="text-align:center;margin-top:8px">לחצי על השעה כדי לשנות אותה</p>
 
   <div class="card">
-    <label class="tog"><input type="checkbox" id="onIn"><span><b>השעון פעיל</b><small id="onSub"></small></span></label>
-    <div class="chips" id="days" style="margin-top:8px"></div>
+    <h3>באילו ימים</h3>
+    <div class="days" id="days"></div>
   </div>
 
-  <button class="btn sun" id="sleepBtn">הולכת לישון</button>
-  <p class="mut small" style="text-align:center">משאירה את המסך דולק ומחכה לבוקר. השאירי את הטלפון בטעינה, עם הדף הזה פתוח.</p>
+  <button class="btn dark" id="sleepBtn" style="min-height:64px;font-size:19px"><svg class="i"><use href="#i-moon"/></svg>הולכת לישון</button>
+  <p class="mut small" style="text-align:center;margin-top:8px">המסך נשאר דולק ומחכה לבוקר. השאירי את הטלפון בטעינה עם הדף פתוח.</p>
 
   <div class="card">
-    <div class="row"><b>רמת ההתעקשות</b><span class="lvl" id="hLvl"></span></div>
-    <p class="mut small" id="hLvlD" style="margin-top:8px"></p>
-    <div class="row" style="flex-wrap:nowrap">
-      <select id="lvlSel" aria-label="שינוי רמה" style="flex:1"><option value="1">עדינה</option><option value="2">עקשנית</option><option value="3">בלתי מתפשרת</option></select>
-      <button class="btn alt" id="redo" style="width:auto;margin:0;min-height:44px;font-size:15px">לשאלון שוב</button>
-    </div>
+    <h3>המשימות של הבוקר</h3>
+    <p class="mut small" style="margin:2px 0 0">השעון ייכבה רק אחרי שתבצעי אותן.</p>
+    <div class="tiles" id="taskList"></div>
   </div>
 
   <div class="card">
-    <b>המשימות שיופיעו בבוקר</b>
-    <p class="mut small" style="margin:2px 0 4px">בכל בוקר נבחרות משימות מתוך מה שסימנת.</p>
-    <div id="taskList"></div>
+    <div class="row"><h3>כמה להתעקש איתך</h3><button class="link" id="redo">לשאלון שוב</button></div>
+    <div class="seg" id="lvlSeg"><button data-l="1">עדינה</button><button data-l="2">עקשנית</button><button data-l="3">בלי פשרות</button></div>
+    <p class="mut small" id="hLvlD" style="margin:12px 0 0"></p>
   </div>
 
   <div class="card">
-    <div class="row"><b>צליל</b>
-      <div class="row" style="flex-wrap:nowrap"><select id="sndSel" aria-label="צליל"><option value="beep">צפצוף</option><option value="bells">פעמונים</option><option value="birds">ציפורים</option></select>
-      <button class="btn alt" id="sndTry" style="width:auto;margin:0;min-height:44px;font-size:15px">השמעה</button></div>
-    </div>
+    <div class="row"><h3>צליל</h3><button class="play" id="sndTry" aria-label="השמעת הצליל"><svg class="i" style="width:20px;height:20px"><use href="#i-play"/></svg></button></div>
+    <div class="seg" id="sndSeg"><button data-s="beep">צפצוף</button><button data-s="bells">פעמונים</button><button data-s="birds">ציפורים</button></div>
   </div>
 
   <div class="card">
-    <div class="row"><b>שבוע אחרון</b><span class="mut small" id="streak"></span></div>
-    <div class="hist" id="hist"></div>
+    <div class="row"><h3>השבוע שלך</h3><span class="pill" id="streak" hidden></span></div>
+    <div class="week" id="hist"></div>
   </div>
 
-  <button class="btn alt" id="testBtn">ניסיון עכשיו</button>
+  <button class="btn ghost" id="testBtn">לנסות את השעון עכשיו</button>
 </main></section>
 
 <!-- ===== Night ===== -->
 <section id="night" class="scr">
+  <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="#f4e3a8"/></svg>
   <div class="t" id="nTime"></div>
   <p id="nMsg" style="margin-top:18px;font-size:18px"></p>
-  <p id="nWarn" class="small" style="color:#f2a65a"></p>
+  <p id="nWarn" class="small" style="color:#ffb3a0;max-width:340px;margin:0 auto"></p>
   <button class="btn" id="wakeEarly">ביטול מצב לילה</button>
 </section>
 
 <!-- ===== Ring ===== -->
 <section id="ring" class="scr"><main>
   <div class="t" id="rgTime"></div>
-  <p style="text-align:center;font-size:19px;margin:6px 0 0" id="rgSub">בוקר טוב. השעון לא ייכבה עד שתסיימי.</p>
+  <p style="text-align:center;font-size:18px;margin:8px 0 0;opacity:.95" id="rgSub">בוקר טוב. השעון לא ייכבה עד שתסיימי.</p>
   <div class="steps" id="rgSteps"></div>
   <div class="task" id="task"></div>
   <button class="btn snz" id="snzBtn"></button>
@@ -183,17 +238,21 @@ select{min-height:44px;border-radius:12px;border:2px solid var(--line);backgroun
 
 <!-- ===== Done ===== -->
 <section id="done" class="scr"><main class="done">
+  <svg class="sunart" viewBox="0 0 200 200" aria-hidden="true"><g class="rays" stroke="#fff3c4" stroke-width="6" stroke-linecap="round" opacity=".9">
+    <path d="M100 14v22M100 164v22M14 100h22M164 100h22M39 39l15 15M146 146l15 15M161 39l-15 15M54 146l-15 15"/></g>
+    <circle cx="100" cy="100" r="46" fill="#ffd27a"/><circle cx="100" cy="100" r="36" fill="#ffe7a8"/>
+    <path d="M84 106q16 14 32 0" stroke="#c97a2a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="87" cy="92" r="4" fill="#c97a2a"/><circle cx="113" cy="92" r="4" fill="#c97a2a"/></svg>
   <div class="big">בוקר טוב!</div>
   <p style="font-size:19px;margin-top:14px" id="dMsg"></p>
-  <div class="card" id="dCheck" hidden><b>בדיקת ערות</b><p class="mut small" id="dCheckT" style="margin:4px 0 0"></p></div>
-  <button class="btn" id="dHome">למסך הבית</button>
+  <div class="card" id="dCheck" hidden style="color:var(--ink)"><h3>בדיקת ערות</h3><p class="mut small" id="dCheckT" style="margin:4px 0 0"></p></div>
+  <button class="btn dark" id="dHome">למסך הבית</button>
 </main></section>
 
 <!-- ===== Awake check ===== -->
 <section id="check" class="scr"><main class="done">
   <div class="big">את ערה?</div>
   <p style="font-size:19px;margin-top:12px">לחצי תוך <b id="ckSec">60</b> שניות, אחרת השעון חוזר.</p>
-  <button class="btn sun" id="ckBtn" style="min-height:80px;font-size:24px">כן, אני ערה</button>
+  <button class="btn dark" id="ckBtn" style="min-height:84px;font-size:24px">כן, אני ערה</button>
 </main></section>
 
 <div class="ov" id="ov"><div class="card"><h2 id="ovT"></h2><p id="ovP" class="mut"></p><button class="btn" id="ovB"></button></div></div>
@@ -216,9 +275,9 @@ const LEVELS={
     desc:'את קמה די בקלות. השעון יבקש ממך משימה אחת קטנה, ויאפשר נודניק.'},
  2:{name:'עקשנית',tasks:2,snooze:1,snoozeMin:5,snoozeTask:true,shuffle:3,math:4,mem:5,sim:.75,ramp:30,quiet:.35,idle:30,check:false,
     desc:'הבוקר קצת קשה לך. שתי משימות, ונודניק אחד בלבד, וגם אותו צריך להרוויח בתרגיל.'},
- 3:{name:'בלתי מתפשרת',tasks:3,snooze:0,snoozeMin:0,snoozeTask:false,shuffle:4,math:5,mem:6,sim:.85,ramp:10,quiet:.5,idle:15,check:true,
+ 3:{name:'בלי פשרות',tasks:3,snooze:0,snoozeMin:0,snoozeTask:false,shuffle:4,math:5,mem:6,sim:.85,ramp:10,quiet:.5,idle:15,check:true,
     desc:'לקום זה מאבק אמיתי אצלך. שלוש משימות, בלי נודניק, ובדיקת ערות 3 דקות אחרי שסיימת.'}};
-const TASKS={modeh:['מודה אני','אמירה בקול (או הקלדה) של "מודה אני"'],puzzle:['פאזל','סידור תמונת זריחה בהחלפת חלקים'],math:['תרגילי חשבון','כמה תרגילים קצרים בראש'],memory:['זיכרון צבעים','חזרה על רצף צבעים']};
+const TASKS={modeh:['מודה אני','בקול או בהקלדה','#ffa53a'],puzzle:['פאזל','החלפת חלקים','#ff6b81'],math:['חשבון','תרגילים בראש','#5b8def'],memory:['זיכרון','רצף צבעים','#2fbf85']};
 const MODEH='מוֹדָה אֲנִי לְפָנֶיךָ, מֶלֶךְ חַי וְקַיָּם, שֶׁהֶחֱזַרְתָּ בִּי נִשְׁמָתִי בְּחֶמְלָה, רַבָּה אֱמוּנָתֶךָ.';
 const DAYN=['א','ב','ג','ד','ה','ו','ש'];
 
@@ -238,7 +297,7 @@ function qRender(){
   $('#qNum').textContent='שאלה '+(qi+1)+' מתוך '+QUESTIONS.length;
   $('#qBar').style.width=(qi/QUESTIONS.length*100)+'%';
   $('#qText').textContent=QUESTIONS[qi][0];
-  $('#qOpts').innerHTML=QUESTIONS[qi][1].map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('');
+  $('#qOpts').innerHTML=QUESTIONS[qi][1].map((o,i)=>`<button class="opt" data-i="${i}"><b>${'אבגד'[i]}</b>${o}</button>`).join('');
   $('#qBack').style.visibility=qi?'visible':'hidden';
 }
 $('#qOpts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;S.answers[qi]=+b.dataset.i;qi++;
@@ -251,8 +310,8 @@ function qFinish(){
   const sc=S.answers.reduce((a,v,i)=>a+v*w[i],0), max=3*w.reduce((a,b)=>a+b,0);
   S.score=Math.round(sc/max*100);S.level=S.score<30?1:S.score<60?2:3;save();
   $('#qBody').hidden=true;$('#qRes').hidden=false;
-  const l=L();$('#rTitle').textContent='רמת התעקשות: '+l.name;
-  $('#rMeter').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(i=>`<i class="${i<=Math.ceil(S.score/10)?'f':''}"></i>`).join('');
+  const l=L();$('#rTitle').textContent='רמה: '+l.name;
+  $('#rDot').style.right=S.score+'%';
   $('#rDesc').textContent='קושי לקום: '+S.score+' מתוך 100. '+l.desc;
   $('#rRules').innerHTML=rules(l).map(r=>`<li>${r}</li>`).join('');
 }
@@ -272,28 +331,29 @@ function nextAlarm(from=new Date()){
 function untilText(d){const ms=d-new Date(),h=Math.floor(ms/36e5),m=Math.round(ms%36e5/6e4);
   return 'בעוד '+(h?h+' שע׳ ו-':'')+m+' דק׳'}
 function renderHome(){
-  $('#hTime').textContent=S.time;$('#tIn').value=S.time;$('#onIn').checked=S.on;
+  $('#hTime').textContent=S.time;$('#tIn').value=S.time;$('#onIn').checked=S.on;$('#sky').classList.toggle('off',!S.on);
   const n=nextAlarm();
-  $('#hNext').textContent=!S.on?'השעון כבוי':n?(n.getDate()===new Date().getDate()?'היום, ':'יום '+DAYN[n.getDay()]+'׳, ')+untilText(n):'לא נבחרו ימים';
-  $('#onSub').textContent=S.on?'יצלצל בימים המסומנים':'לא יצלצל';
-  $('#days').innerHTML=DAYN.map((d,i)=>`<button class="chip" data-d="${i}" aria-pressed="${!!S.days[i]}" aria-label="יום ${d}">${d}</button>`).join('');
-  $('#hLvl').textContent=L().name;$('#hLvlD').textContent=L().desc;$('#lvlSel').value=S.level;
-  $('#taskList').innerHTML=Object.entries(TASKS).map(([k,[t,d]])=>`<label class="tog"><input type="checkbox" data-t="${k}" ${S.tasks[k]?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('');
-  $('#sndSel').value=S.sound;
+  $('#hNext').textContent=!S.on?'השעון כבוי':n?(n.getDate()===new Date().getDate()?'היום · ':'יום '+DAYN[n.getDay()]+'׳ · ')+untilText(n):'לא נבחרו ימים';
+  $('#onSub').textContent=S.on?'פעיל':'כבוי';
+  $('#days').innerHTML=DAYN.map((d,i)=>`<button data-d="${i}" aria-pressed="${!!S.days[i]}" aria-label="יום ${d}">${d}</button>`).join('');
+  $('#hLvlD').textContent=L().desc;
+  document.querySelectorAll('#lvlSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===S.level));
+  document.querySelectorAll('#sndSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sound));
+  $('#taskList').innerHTML=Object.entries(TASKS).map(([k,[t,d,c]])=>`<button class="tile" data-t="${k}" style="--c:${c}" aria-pressed="${!!S.tasks[k]}"><span class="ck"><svg class="i"><use href="#i-check"/></svg></span><span class="ic"><svg class="i"><use href="#i-${k}"/></svg></span><b>${t}</b><small>${d}</small></button>`).join('');
   let html='',streak=0;
   for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const r=S.hist[dkey(d)];
-    html+=`<div class="${r?'y':''}">${DAYN[d.getDay()]}<br>${r?r.at:'–'}</div>`}
+    html+=`<div class="${r?'y':''}"><i>${DAYN[d.getDay()]}</i>${r?r.at:'&nbsp;'}</div>`}
   for(let i=0;;i++){const d=new Date();d.setDate(d.getDate()-i);if(S.hist[dkey(d)])streak++;else if(i>0)break;}
-  $('#hist').innerHTML=html;$('#streak').textContent=streak?streak+' בקרים ברצף':'';
+  $('#hist').innerHTML=html;$('#streak').hidden=!streak;$('#streak').textContent=streak+' בקרים ברצף';
 }
 $('#tIn').addEventListener('change',e=>{if(e.target.value){S.time=e.target.value;save();renderHome()}});
 $('#onIn').onchange=e=>{S.on=e.target.checked;save();renderHome()};
-$('#days').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.days[b.dataset.d]=S.days[b.dataset.d]?0:1;save();renderHome()};
-$('#lvlSel').onchange=e=>{S.level=+e.target.value;save();renderHome()};
+$('#days').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.days[b.dataset.d]=S.days[b.dataset.d]?0:1;save();renderHome()};
+$('#lvlSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.level=+b.dataset.l;save();renderHome()};
+$('#sndSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sound=b.dataset.s;save();renderHome();unlock();startSound(.6);setTimeout(stopSound,2200)};
 $('#redo').onclick=()=>{$('#qIntro').hidden=false;$('#qBody').hidden=true;$('#qRes').hidden=true;show('quiz')};
-$('#taskList').onchange=e=>{const k=e.target.dataset.t;S.tasks[k]=e.target.checked?1:0;
-  if(!Object.values(S.tasks).some(Boolean)){S.tasks.math=1;}save();renderHome()};
-$('#sndSel').onchange=e=>{S.sound=e.target.value;save()};
+$('#taskList').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const k=b.dataset.t;S.tasks[k]=S.tasks[k]?0:1;
+  if(!Object.values(S.tasks).some(Boolean))S.tasks[k]=1;save();renderHome()};
 $('#sndTry').onclick=()=>{unlock();startSound(.6);setTimeout(stopSound,2500)};
 
 /* ---------- sound ---------- */
@@ -370,7 +430,7 @@ function renderTask(){renderRing();const k=S.ring.list[S.ring.step],T=$('#task')
 
 function tModeh(T){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   T.innerHTML=`<h2>אמרי בקול: מודה אני</h2><div class="modeh">${MODEH}</div>
-   ${SR?'<button class="btn" id="mSay">לחצי ואמרי בקול</button><p class="small" style="text-align:center;margin:8px 0 0;color:#5d6b75">או הקלידי:</p>':''}
+   ${SR?'<button class="btn" id="mSay">לחצי ואמרי בקול</button><p class="small mut" style="text-align:center;margin:10px 0 6px">או הקלידי:</p>':''}
    <input id="mIn" dir="rtl" placeholder="הקלידי את המשפט (בלי ניקוד)" autocomplete="off"><button class="btn" id="mOk">סיימתי</button><div class="msg"></div>`;
   const check=t=>{const s=sim(t,MODEH);if(s>=L().sim){stepDone()}else{const m=T.querySelector('.msg');m.className='msg';
     m.textContent='עוד לא. '+Math.round(s*100)+'% התאמה, צריך '+Math.round(L().sim*100)+'%'}};
@@ -397,13 +457,13 @@ function tPuzzle(T){const b=[0,1,2,3,4,5,6,7,8];let sel=-1;
   for(let i=0;i<ids.length;i+=2)[b[ids[i]],b[ids[i+1]]]=[b[ids[i+1]],b[ids[i]]];
   const draw=()=>{$('#pz').innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${i===sel?'sel':''}${v===i?' ok':''}" style="background-position:${v%3*50}% ${Math.floor(v/3)*50}%" aria-label="חלק ${v+1}">${v+1}</button>`).join('');
     $('#pzL').textContent='נשארו '+b.filter((v,i)=>v!==i).length+' חלקים לא במקום'};
-  T.innerHTML=`<h2>סדרי את הזריחה</h2><p class="small" style="color:#5d6b75;margin:0">לחצי על חלק, ואז על המקום שלו. שני החלקים יתחלפו. הסדר: 1 עד 9.</p><div class="puz" id="pz"></div><p class="small" id="pzL" style="text-align:center;margin:8px 0 0;color:#5d6b75"></p><div class="msg"></div>`;
+  T.innerHTML=`<h2>סדרי את הזריחה</h2><p class="small mut" style="margin:0">לחצי על חלק, ואז על המקום שלו. שני החלקים יתחלפו. הסדר: 1 עד 9.</p><div class="puz" id="pz"></div><p class="small mut" id="pzL" style="text-align:center;margin:10px 0 0"></p><div class="msg"></div>`;
   draw();$('#pz').onclick=ev=>{const t=ev.target.closest('button');if(!t)return;const i=+t.dataset.i;poke();
     if(sel<0){sel=i}else if(sel===i){sel=-1}else{[b[sel],b[i]]=[b[i],b[sel]];sel=-1}
     draw();if(b.every((v,j)=>v===j))setTimeout(stepDone,400)}}
 
-function tMemory(T){const C=['#f2545b','#ffc93c','#2a9d6f','#3a7bd5'],len=L().mem;let seq,pos,busy;
-  T.innerHTML=`<h2>זיכרון צבעים</h2><p class="small" style="color:#5d6b75;margin:0" id="mmT"></p><div class="pads" id="pads">${C.map((c,i)=>`<button data-i="${i}" style="background:${c}" aria-label="צבע ${i+1}"></button>`).join('')}</div><div class="msg"></div>`;
+function tMemory(T){const C=['#ff6b81','#ffb347','#2fbf85','#5b8def'],len=L().mem;let seq,pos,busy;
+  T.innerHTML=`<h2>זיכרון צבעים</h2><p class="small mut" style="margin:0" id="mmT"></p><div class="pads" id="pads">${C.map((c,i)=>`<button data-i="${i}" style="background:${c}" aria-label="צבע ${i+1}"></button>`).join('')}</div><div class="msg"></div>`;
   const pads=[...document.querySelectorAll('#pads button')];
   const flash=(i,d=420)=>new Promise(r=>{pads[i].classList.add('lit');setTimeout(()=>{pads[i].classList.remove('lit');setTimeout(r,180)},d)});
   const play=async()=>{busy=true;$('#mmT').textContent='צפי ברצף של '+len+' צבעים...';seq=Array.from({length:len},()=>rnd(4));pos=0;
@@ -414,7 +474,7 @@ function tMemory(T){const C=['#f2545b','#ffc93c','#2a9d6f','#3a7bd5'],len=L().me
   play()}
 
 function taskSnooze(){const a=6+rnd(7),b=4+rnd(6),T=$('#task');poke();
-  T.innerHTML=`<h2>רוצה נודניק? קודם תרגיל</h2><div class="prob">${a} × ${b} = ?</div><input id="sIn" inputmode="numeric" aria-label="תשובה"><button class="btn" id="sOk">לנודניק</button><button class="btn alt" id="sNo" style="color:#1d2a33">חזרה למשימה</button><div class="msg"></div>`;
+  T.innerHTML=`<h2>רוצה נודניק? קודם תרגיל</h2><div class="prob">${a} × ${b} = ?</div><input id="sIn" inputmode="numeric" aria-label="תשובה"><button class="btn" id="sOk">לנודניק</button><button class="btn ghost" id="sNo">חזרה למשימה</button><div class="msg"></div>`;
   $('#sIn').focus();$('#sOk').onclick=()=>{if(+$('#sIn').value===a*b)doSnooze();else{T.querySelector('.msg').textContent='טעות. אין נודניק.';setTimeout(renderTask,900)}};$('#sNo').onclick=renderTask}
 
 /* ---------- awake check ---------- */

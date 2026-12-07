@@ -83,6 +83,14 @@ ul.rules li::before{content:"";width:8px;height:8px;border-radius:50%;background
 .week i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;background:var(--soft);font-style:normal;font-weight:700;font-size:13px;color:var(--mut)}
 .week .y i{background:radial-gradient(circle at 35% 35%,#ffe08a,var(--sun));color:#7a4a00}
 .pill{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--soft);color:var(--coral);font-weight:500;font-size:14px}
+.tunes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.tunes button{display:flex;align-items:center;gap:10px;text-align:start;min-height:60px;border:0;border-radius:18px;background:var(--soft);padding:10px 12px;cursor:pointer;line-height:1.25}
+.tunes .n{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--coral);flex:none}
+.tunes .n svg{width:14px;height:14px}
+.tunes b{display:block;font-weight:500;font-size:15px}.tunes small{display:block;color:var(--mut);font-size:12.5px}
+.tunes button[aria-pressed=true]{background:linear-gradient(135deg,var(--coral),var(--coral2));color:#fff;box-shadow:0 8px 18px -10px rgba(255,107,129,.9)}
+.tunes button[aria-pressed=true] small{color:rgba(255,255,255,.85)}
+.tunes button.pl .n{animation:beat .6s ease-in-out infinite alternate}@keyframes beat{to{transform:scale(1.15)}}
 .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
 /* night */
 #night{position:fixed;inset:0;z-index:5;text-align:center;padding:14vh 22px 22px;color:#c7cbe8;
@@ -206,8 +214,9 @@ ul.rules li::before{content:"";width:8px;height:8px;border-radius:50%;background
   </div>
 
   <div class="card">
-    <div class="row"><h3>צליל</h3><button class="play" id="sndTry" aria-label="השמעת הצליל"><svg class="i" style="width:20px;height:20px"><use href="#i-play"/></svg></button></div>
-    <div class="seg" id="sndSeg"><button data-s="beep">צפצוף</button><button data-s="bells">פעמונים</button><button data-s="birds">ציפורים</button></div>
+    <div class="row"><h3>מנגינת השכמה</h3><button class="play" id="sndTry" aria-label="השמעה או עצירה"><svg class="i" style="width:20px;height:20px"><use href="#i-play"/></svg></button></div>
+    <p class="mut small" style="margin:2px 0 0">לחיצה על מנגינה משמיעה אותה. כל מנגינה חוזרת בלופ עד שתסיימי את המשימה.</p>
+    <div class="tunes" id="sndSeg"></div>
   </div>
 
   <div class="card">
@@ -338,7 +347,8 @@ function renderHome(){
   $('#days').innerHTML=DAYN.map((d,i)=>`<button data-d="${i}" aria-pressed="${!!S.days[i]}" aria-label="יום ${d}">${d}</button>`).join('');
   $('#hLvlD').textContent=L().desc;
   document.querySelectorAll('#lvlSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===S.level));
-  document.querySelectorAll('#sndSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sound));
+  if(!TUNES[S.sound])S.sound='morning';
+  $('#sndSeg').innerHTML=Object.entries(TUNES).map(([k,t])=>`<button data-s="${k}" aria-pressed="${k===S.sound}" class="${k===preview?'pl':''}"><span class="n"><svg class="i"><use href="#i-play"/></svg></span><span><b>${t.name}</b><small>${t.desc}</small></span></button>`).join('');
   $('#taskList').innerHTML=Object.entries(TASKS).map(([k,[t,d,c]])=>`<button class="tile" data-t="${k}" style="--c:${c}" aria-pressed="${!!S.tasks[k]}"><span class="ck"><svg class="i"><use href="#i-check"/></svg></span><span class="ic"><svg class="i"><use href="#i-${k}"/></svg></span><b>${t}</b><small>${d}</small></button>`).join('');
   let html='',streak=0;
   for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const r=S.hist[dkey(d)];
@@ -350,29 +360,83 @@ $('#tIn').addEventListener('change',e=>{if(e.target.value){S.time=e.target.value
 $('#onIn').onchange=e=>{S.on=e.target.checked;save();renderHome()};
 $('#days').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.days[b.dataset.d]=S.days[b.dataset.d]?0:1;save();renderHome()};
 $('#lvlSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.level=+b.dataset.l;save();renderHome()};
-$('#sndSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sound=b.dataset.s;save();renderHome();unlock();startSound(.6);setTimeout(stopSound,2200)};
+$('#sndSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.sound=b.dataset.s;save();startPreview()};
 $('#redo').onclick=()=>{$('#qIntro').hidden=false;$('#qBody').hidden=true;$('#qRes').hidden=true;show('quiz')};
 $('#taskList').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const k=b.dataset.t;S.tasks[k]=S.tasks[k]?0:1;
   if(!Object.values(S.tasks).some(Boolean))S.tasks[k]=1;save();renderHome()};
-$('#sndTry').onclick=()=>{unlock();startSound(.6);setTimeout(stopSound,2500)};
+$('#sndTry').onclick=()=>{if(preview)endPreview();else startPreview()};
 
 /* ---------- sound ---------- */
-let ac,master,sndTimer,vol=0;
-function unlock(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+let ac,master,bus=null,sndTimer,vol=0,nextAt=0,preview=null,pvTimer;
+function unlock(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=10;comp.attack.value=.002;const out=ac.createGain();out.gain.value=.8;master.connect(comp).connect(out).connect(ac.destination);
   const k=ac.createConstantSource?ac.createConstantSource():null;if(k){const g=ac.createGain();g.gain.value=0;k.connect(g).connect(ac.destination);k.start()}}
   if(ac.state==='suspended')ac.resume()}catch(e){}}
-function tone(f,t,dur,type='sine',f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
-  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.02);
-  g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
-const PATTERNS={
- beep:t=>{for(let i=0;i<4;i++)tone(880,t+i*.18,.12,'square')},
- bells:t=>{[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.22,.9))},
- birds:t=>{for(let i=0;i<5;i++)tone(2200+rnd(900),t+i*.14+Math.random()*.05,.09,'sine',3400+rnd(800))}};
-function startSound(v0){if(!ac)unlock();if(!ac)return;stopSound();vol=v0??.15;
-  const play=()=>{PATTERNS[S.sound](ac.currentTime+.02);if(navigator.vibrate)try{navigator.vibrate([400,200,400])}catch(e){}};
-  play();sndTimer=setInterval(play,1100);setVol()}
+// instruments: partials [ratio, amp], wave, attack, decay (or held notes), level
+const INST={
+ marimba:{p:[[1,1],[4,.22],[10,.05]],w:'sine',a:.004,dec:.55,lv:.55},
+ box:{p:[[1,1],[2,.35],[3,.12],[6,.05]],w:'sine',a:.003,dec:1.5,lv:.42},
+ pluck:{p:[[1,1],[2,.4],[3,.15]],w:'triangle',a:.003,dec:.42,lv:.6},
+ bell:{p:[[1,1],[2.76,.45],[5.4,.2],[8.9,.08]],w:'sine',a:.004,dec:2.4,lv:.4},
+ brass:{p:[[1,1]],w:'sawtooth',a:.04,hold:1,lv:.2,lp:2200},
+ synth:{p:[[1,1],[2,.25]],w:'square',a:.01,hold:1,lv:.15,lp:3000},
+ flute:{p:[[1,1],[2,.12]],w:'sine',a:.06,hold:1,lv:.45},
+ beep:{p:[[1,1]],w:'square',a:.003,hold:1,lv:.5},
+ bass:{p:[[1,1],[2,.3]],w:'triangle',a:.01,dec:.7,lv:.75},
+ kick:{kick:1,lv:.9}};
+function hz(n){const m=/^([A-G])(#|b)?(\d)$/.exec(n);if(!m)return 0;
+  return 440*2**((12*(+m[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)-69)/12)}
+function note(inst,f,t,d){const I=INST[inst];
+  if(I.kick){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.15);
+    g.gain.setValueAtTime(I.lv,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(bus);o.start(t);o.stop(t+.25);return}
+  let out=bus;if(I.lp){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=I.lp;lp.connect(bus);out=lp}
+  for(const [r,amp] of I.p){const o=ac.createOscillator(),g=ac.createGain();o.type=I.w;o.frequency.setValueAtTime(f*r,t);
+    const pk=I.lv*amp;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+I.a);let end;
+    if(I.hold){end=t+Math.max(I.a+.02,d*.88);g.gain.setValueAtTime(pk,end-.03);g.gain.linearRampToValueAtTime(0,end+.06);end+=.08}
+    else{end=t+I.dec*(r>1?.6:1);g.gain.exponentialRampToValueAtTime(.0005,end)}
+    o.connect(g).connect(out);o.start(t);o.stop(end+.05)}}
+function track(inst,str,t0,spb){let t=t0;for(const tok of str.trim().split(/\s+/)){if(tok==='|')continue;const [n,b]=tok.split(':');const d=(+b||1)*spb;
+  if(n!=='-')n.split('+').forEach(x=>note(inst,inst==='kick'?0:hz(x),t,d));t+=d}return t-t0}
+function chirps(t0,len){for(let i=0;i<10;i++){const t=t0+Math.random()*len;const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.setValueAtTime(2400+rnd(900),t);o.frequency.exponentialRampToValueAtTime(3600+rnd(900),t+.08);g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(bus);o.start(t);o.stop(t+.15)}}
+// original melodies. format: note:beats, rests "-", chords "C4+E4"
+const TUNES={
+ morning:{name:'בוקר בהיר',desc:'מרימבה שמחה',bpm:132,tr:[['marimba',
+  'C5:.5 E5:.5 G5:.5 E5:.5 C6:1 G5:1 | A5:.5 G5:.5 F5:.5 E5:.5 D5:2 | B4:.5 D5:.5 G5:.5 D5:.5 B5:1 G5:1 | A5:.5 B5:.5 C6:.5 D6:.5 C6:2 | E5:.5 G5:.5 C6:.5 G5:.5 E6:1 C6:1 | D6:.5 C6:.5 A5:.5 F5:.5 G5:2 | F5:.5 E5:.5 D5:.5 G5:.5 E5:.5 D5:.5 C5:.5 D5:.5 | C5:3 -:1'],
+  ['bass','C3:2 E3:2 | F3:2 G3:2 | G2:2 B2:2 | F3:2 C3:2 | C3:2 E3:2 | F3:2 G3:2 | F3:2 G3:2 | C3:4']]},
+ bounce:{name:'קופצני',desc:'פיציקטו קליל',bpm:150,tr:[['pluck',
+  'G4:.5 -:.5 B4:.5 D5:.5 G5:.5 -:.5 D5:1 | E5:.5 -:.5 C5:.5 E5:.5 G5:1 E5:1 | D5:.5 -:.5 B4:.5 D5:.5 F#5:.5 A5:.5 G5:1 | E5:.5 F#5:.5 G5:.5 A5:.5 B5:1 -:1 | B5:.5 A5:.5 G5:.5 E5:.5 C6:1 A5:1 | G5:.5 F#5:.5 E5:.5 D5:.5 B4:1 G4:1 | A4:.5 B4:.5 C5:.5 E5:.5 D5:.5 C5:.5 B4:.5 A4:.5 | G4:2 G5:1 -:1'],
+  ['bass','G2:1 D3:1 G2:1 D3:1 | C3:1 G3:1 C3:1 G3:1 | D3:1 A3:1 D3:1 A3:1 | G2:1 D3:1 G2:1 B2:1 | C3:1 G3:1 A2:1 E3:1 | G2:1 D3:1 E3:1 B2:1 | C3:1 A2:1 D3:1 D3:1 | G2:2 G2:1 -:1']]},
+ musicbox:{name:'תיבת נגינה',desc:'רכה ומתוקה',bpm:108,tr:[['box',
+  'E6:1 G6:.5 E6:.5 D6:1 | C6:2 G5:1 | A5:1 C6:.5 A5:.5 G5:1 | E5:3 | F5:1 A5:.5 F5:.5 E5:1 | D5:1 G5:1 B5:1 | C6:1 E6:1 D6:1 | C6:3 | E6:1 G6:.5 E6:.5 D6:1 | C6:1 D6:1 E6:1 | F6:1 E6:.5 D6:.5 C6:1 | A5:3 | G5:1 C6:1 E6:1 | D6:1 C6:.5 B5:.5 D6:1 | C6:3 | -:3'],
+  ['box','C4+G4:3 | E4+G4:3 | F4+A4:3 | C4+G4:3 | F4+A4:3 | G4+B4:3 | C4+E4:3 | C4+G4:3 | C4+G4:3 | A3+E4:3 | F4+A4:3 | F4+C5:3 | E4+G4:3 | G4+B4:3 | C4+G4:3 | -:3']]},
+ fanfare:{name:'תרועה',desc:'חצוצרות ותופים',bpm:116,tr:[['brass',
+  'G4:.33 G4:.33 G4:.34 C5:1.5 G4:.5 E5:1 | D5:.5 C5:.5 D5:3 | G4:.33 G4:.33 G4:.34 D5:1.5 B4:.5 F5:1 | E5:.5 D5:.5 E5:3 | E5:.5 F5:.5 G5:1 G5:.5 A5:.5 G5:1 | F5:.5 E5:.5 D5:1 G4:2 | C5:.5 E5:.5 G5:1 A5:.5 B5:.5 C6:1 | C6:3 -:1'],
+  ['bass','C3:2 C3:2 | G2:2 G2:2 | G2:2 G2:2 | C3:2 C3:2 | C3:2 E3:2 | F3:2 G3:2 | A2:2 G2:2 | C3:3 -:1'],
+  ['kick','x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 -:3']]},
+ dance:{name:'ריקוד בוקר',desc:'סינת׳ עם ביט',bpm:124,tr:[['synth',
+  'A4:.5 C5:.5 E5:.5 A5:.5 G5:.5 E5:.5 C5:.5 E5:.5 | F4:.5 A4:.5 C5:.5 F5:.5 E5:.5 C5:.5 A4:.5 C5:.5 | G4:.5 B4:.5 D5:.5 G5:.5 F5:.5 D5:.5 B4:.5 D5:.5 | E5:.5 G#4:.5 B4:.5 E5:.5 D5:.5 B4:.5 G#4:.5 B4:.5 | A5:1 E5:.5 A5:.5 C6:1 B5:1 | A5:.5 G5:.5 F5:.5 E5:.5 F5:2 | D5:.5 E5:.5 F5:.5 G5:.5 A5:.5 G5:.5 F5:.5 D5:.5 | E5:2 E5:1 -:1'],
+  ['bass','A2:.5 A3:.5 A2:.5 A3:.5 A2:.5 A3:.5 A2:.5 A3:.5 | F2:.5 F3:.5 F2:.5 F3:.5 F2:.5 F3:.5 F2:.5 F3:.5 | G2:.5 G3:.5 G2:.5 G3:.5 G2:.5 G3:.5 G2:.5 G3:.5 | E2:.5 E3:.5 E2:.5 E3:.5 E2:.5 E3:.5 E2:.5 E3:.5 | A2:.5 A3:.5 A2:.5 A3:.5 A2:.5 A3:.5 A2:.5 A3:.5 | F2:.5 F3:.5 F2:.5 F3:.5 F2:.5 F3:.5 F2:.5 F3:.5 | D3:.5 D2:.5 D3:.5 D2:.5 D3:.5 D2:.5 D3:.5 D2:.5 | E2:.5 E3:.5 E2:.5 E3:.5 E2:1 -:1'],
+  ['kick','x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 x:1 | x:1 x:1 x:1 -:1']]},
+ birds:{name:'ציפורי בוקר',desc:'חליל וציוצים',bpm:92,birds:1,tr:[['flute',
+  'D5:1 F#5:.5 A5:.5 B5:1 A5:1 | G5:.5 F#5:.5 E5:1 D5:2 | E5:1 G5:.5 B5:.5 D6:1 B5:1 | A5:3 -:1 | B5:1 A5:.5 G5:.5 F#5:1 D5:1 | E5:.5 F#5:.5 G5:1 A5:2 | G5:.5 F#5:.5 E5:.5 C#5:.5 E5:1 A4:1 | D5:3 -:1'],
+  ['bass','D3:4 | G3:2 D3:2 | E3:4 | A2:4 | G3:4 | C3:2 A2:2 | A2:4 | D3:4']]},
+ bells:{name:'פעמונים',desc:'דינג-דונג חגיגי',bpm:84,tr:[['bell',
+  'C6:1 G5:1 A5:1 E5:2 -:1 | E5:1 A5:1 G5:1 C6:2 -:1 | A5:1 C6:1 G5:1 E5:2 -:1 | G5:1 A5:1 C6:1 G5:2 -:1 | C6:.5 D6:.5 E6:1 D6:1 C6:1 G5:2 | A5:1 C6:1 C6:4'],
+  ['bass','C3:3 A2:3 | F2:3 C3:3 | F2:3 C3:3 | F2:3 G2:3 | C3:3 E3:3 | F3:3 C3:3']]},
+ beep:{name:'צפצוף קלאסי',desc:'הישן והטוב',bpm:240,tr:[['beep',
+  'A6:.5 -:.5 A6:.5 -:.5 A6:.5 -:.5 A6:.5 -:2.5 | A6:.5 -:.5 A6:.5 -:.5 A6:.5 -:.5 A6:.5 -:2.5']]}};
+function playTune(key,t0){if(!bus){bus=ac.createGain();bus.connect(master)}const T=TUNES[key]||TUNES.morning,spb=60/T.bpm;let len=0;
+  for(const [inst,str] of T.tr)len=Math.max(len,track(inst,str,t0,spb));if(T.birds)chirps(t0,len);return len+(T.gap||.4)}
+function startSound(v0){if(!ac)unlock();if(!ac)return;stopSound(true);vol=v0??.15;nextAt=ac.currentTime+.08;
+  const loop=()=>{if(ac.currentTime>nextAt-.6){nextAt+=playTune(S.sound,nextAt);if(navigator.vibrate&&!preview)try{navigator.vibrate([500,250,500,250,500])}catch(e){}}};
+  loop();sndTimer=setInterval(loop,200);setVol()}
+function startPreview(){unlock();preview=S.sound;startSound(.7);renderHome();clearTimeout(pvTimer);pvTimer=setTimeout(endPreview,16000)}
+function endPreview(){clearTimeout(pvTimer);preview=null;stopSound();renderHome()}
 function setVol(){if(master)master.gain.setTargetAtTime(Math.max(0,Math.min(1,vol)),ac.currentTime,.3)}
-function stopSound(){clearInterval(sndTimer);sndTimer=null;if(master)master.gain.setTargetAtTime(0,ac.currentTime,.05);if(navigator.vibrate)try{navigator.vibrate(0)}catch(e){}}
+function stopSound(keep){clearInterval(sndTimer);sndTimer=null;if(!keep){preview=null;clearTimeout(pvTimer)}
+  if(bus){try{bus.disconnect()}catch(e){}bus=null}if(master){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.05)}if(navigator.vibrate)try{navigator.vibrate(0)}catch(e){}}
 
 /* ---------- wake lock / night ---------- */
 let lock=null;
@@ -480,7 +544,7 @@ function taskSnooze(){const a=6+rnd(7),b=4+rnd(6),T=$('#task');poke();
 /* ---------- awake check ---------- */
 let ckTimer;
 function startCheck(){S.checkAt=0;S.night=false;save();show('check');unlock();let s=60;$('#ckSec').textContent=s;
-  try{PATTERNS.bells(ac.currentTime+.05);master.gain.setTargetAtTime(.35,ac.currentTime,.1);setTimeout(()=>master.gain.setTargetAtTime(0,ac.currentTime,.3),2500)}catch(e){}
+  try{playTune('bells',ac.currentTime+.05);master.gain.setTargetAtTime(.35,ac.currentTime,.1);setTimeout(()=>master.gain.setTargetAtTime(0,ac.currentTime,.3),2500)}catch(e){}
   clearInterval(ckTimer);ckTimer=setInterval(()=>{s--;$('#ckSec').textContent=s;if(s<=0){clearInterval(ckTimer);S.ring=null;startRing(false,['math']);S.ring.check=true;save()}},1000)}
 $('#ckBtn').onclick=()=>{clearInterval(ckTimer);stopSound();renderHome();show('home')};
 
